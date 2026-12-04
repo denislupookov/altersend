@@ -15,7 +15,8 @@ export function connectErrorCode(error: unknown): ConnectErrorCode | null {
 const DEFAULT_RELAYS = [
   'wss://relay.altersend.com',
   'wss://relay-sg.altersend.com',
-  'wss://relay-in.altersend.com'
+  'wss://relay-in.altersend.com',
+  'wss://relay-us.altersend.com'
 ]
 
 export function relayUrls(): string[] {
