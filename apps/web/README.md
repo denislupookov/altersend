@@ -22,6 +22,6 @@ npm run dev -w apps/web
 
 ## Relays
 
-Defaults to `wss://relay.altersend.com` and `wss://relay-sg.altersend.com` (races
-both, keeps the fastest). Override with `VITE_RELAY_URL` (comma-separated) to point
+Defaults to `wss://relay.altersend.com`, `wss://relay-sg.altersend.com` and `wss://relay-in.altersend.com` (races
+all, keeps the fastest). Override with `VITE_RELAY_URL` (comma-separated) to point
 at your own relay in dev.
