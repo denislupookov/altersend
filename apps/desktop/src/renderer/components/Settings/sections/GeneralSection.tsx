@@ -50,6 +50,7 @@ export function GeneralSection() {
   const [systemTrayEnabled, setSystemTrayEnabled] = useState(false)
   const [systemTrayBusy, setSystemTrayBusy] = useState(true)
   const systemTrayChanging = useRef(false)
+  const supportsSystemTray = bridgeApi.platform() !== 'darwin'
   const autoAccept = useAutoAcceptSetting(autoAcceptStoragePort)
   const [shareExtension, setShareExtension] = useState<ShareExtensionState>('unknown')
   const awaitingSettingsVisit = useRef(false)
@@ -217,19 +218,21 @@ export function GeneralSection() {
             />
           )}
 
-          <LinkRow
-            compact
-            label={t('settings:systemTray.label')}
-            subtitle={t('settings:systemTray.description')}
-            trailing={
-              <ToggleSwitch
-                checked={systemTrayEnabled}
-                disabled={systemTrayBusy}
-                onChange={handleSystemTrayToggle}
-                aria-label={t('settings:systemTray.label')}
-              />
-            }
-          />
+          {supportsSystemTray && (
+            <LinkRow
+              compact
+              label={t('settings:systemTray.label')}
+              subtitle={t('settings:systemTray.description')}
+              trailing={
+                <ToggleSwitch
+                  checked={systemTrayEnabled}
+                  disabled={systemTrayBusy}
+                  onChange={handleSystemTrayToggle}
+                  aria-label={t('settings:systemTray.label')}
+                />
+              }
+            />
+          )}
 
           <LinkRow
             compact
