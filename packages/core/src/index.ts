@@ -44,6 +44,6 @@ export type {
   TransferErrorCode
 } from './worklet/rpc/events'
 export { MAX_DISPLAY_NAME_LEN } from './worklet/peers/remembered-peer'
-export { MAX_FILES_PER_TRANSFER } from './worklet/transfer/control-validation'
+export { MAX_FILES_PER_TRANSFER, MAX_TEXT_CONTENT_LEN } from './worklet/transfer/control-validation'
 export type { RememberedPeer } from './worklet/peers/remembered-peer'
 export type { DeviceType } from './worklet/identity/device-type'
