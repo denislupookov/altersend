@@ -5,6 +5,7 @@ import * as DocumentPicker from 'expo-document-picker'
 import * as ImagePicker from 'expo-image-picker'
 import {
   addSelectedFiles,
+  canAddTextSnippet,
   createTextSnippet,
   formatTextSnippetPreview,
   fileUriToPath,
@@ -120,7 +121,7 @@ export function SelectFilesView() {
   }
 
   const addTextItem = () => {
-    if (!trimmedText) return
+    if (!canAddTextSnippet(textInput)) return
     addSelectedFiles([createTextSnippet(textInput)])
     setTextInput('')
   }
@@ -150,7 +151,7 @@ export function SelectFilesView() {
                 <View />
               )}
               <Button
-                disabled={trimmedText.length === 0}
+                disabled={!canAddTextSnippet(textInput)}
                 onClick={addTextItem}
                 size='sm'
                 variant='primary'

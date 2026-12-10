@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { SelectedFile } from './draftTypes'
-import { createTextSnippet, groupSelectedFiles } from './draftModel'
+import { canAddTextSnippet, createTextSnippet, groupSelectedFiles } from './draftModel'
 
 function file(path: string, relativePath?: string, size = 100): SelectedFile {
   const name = path.split('/').filter(Boolean).pop() ?? path
@@ -55,5 +55,17 @@ describe('createTextSnippet', () => {
     expect(snippet.content).toBe('    return 42\n')
     expect(snippet.size).toBe(14)
     expect(snippet.name).toBe('return 42')
+  })
+})
+
+describe('canAddTextSnippet', () => {
+  it('refuses blank text', () => {
+    expect(canAddTextSnippet('   \n')).toBe(false)
+  })
+
+  it('refuses text a receiver would reject, counting the whitespace that is sent', () => {
+    const full = 'x'.repeat(65_536)
+    expect(canAddTextSnippet(full)).toBe(true)
+    expect(canAddTextSnippet(`${full}\n`)).toBe(false)
   })
 })
