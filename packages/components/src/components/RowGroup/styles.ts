@@ -7,6 +7,14 @@ export const styles = css.create({
     flexDirection: 'column',
     gap: 8
   },
+  header: {
+    display: 'flex',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8
+  },
   heading: {
     margin: 0,
     fontSize: 13,

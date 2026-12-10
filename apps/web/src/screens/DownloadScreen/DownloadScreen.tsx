@@ -2,7 +2,7 @@ import {
   Badge,
   Button,
   DownloadRow,
-  ReceivedTextRow,
+  ReceivedTextGroup,
   RowGroup,
   rowKey,
   ToggleSwitch,
@@ -12,8 +12,7 @@ import { ArrowLeftIcon, CheckIcon, DownloadIcon, PlayIcon } from '@altersend/com
 import {
   formatTransferRate,
   getDownloadRowLabels,
-  getPrimaryDownloadLabel,
-  useCopiedFlag
+  getPrimaryDownloadLabel
 } from '@altersend/domain'
 import { useEffect, useState } from 'react'
 import { useTranslation } from '@altersend/locales'
@@ -58,7 +57,6 @@ export function DownloadScreen({
 }: DownloadScreenProps) {
   const { t } = useTranslation(['web', 'receive', 'common', 'errors'])
   const { theme } = useTheme()
-  const { copiedId, flashCopied } = useCopiedFlag()
   const summary = useDownloadSummary(files, texts)
   const [promptDismissed, setPromptDismissed] = useState(false)
   const [promptReady, setPromptReady] = useState(false)
@@ -74,13 +72,6 @@ export function DownloadScreen({
     const timer = setTimeout(() => setPromptReady(true), 1000)
     return () => clearTimeout(timer)
   }, [isPhone, summary.allDownloaded])
-
-  const copyText = (offer: TextOffer) => {
-    navigator.clipboard
-      .writeText(offer.content)
-      .then(() => flashCopied(offer.id))
-      .catch((err) => console.warn('Failed to copy text', err))
-  }
 
   const renderRow = (row: (typeof summary.rows)[number], index: number) => (
     <DownloadRow
@@ -166,23 +157,12 @@ export function DownloadScreen({
 
         {texts.length > 0 && (
           <div className={summary.rows.length > 0 ? 'mt-5' : undefined}>
-            <RowGroup title={t('common:files.text')}>
-              {texts.map((offer, index) => (
-                <ReceivedTextRow
-                  key={offer.id}
-                  content={offer.content}
-                  isFirst={index === 0}
-                  copied={copiedId === offer.id}
-                  subtitleLabel={t('common:files.text')}
-                  copyLabel={t('common:actions.copyText')}
-                  copiedLabel={t('common:actions.copied')}
-                  showMoreLabel={t('common:actions.showMore')}
-                  showLessLabel={t('common:actions.showLess')}
-                  onCopy={() => copyText(offer)}
-                  onOpenLink={(url) => window.open(url, '_blank', 'noopener,noreferrer')}
-                />
-              ))}
-            </RowGroup>
+            <ReceivedTextGroup
+              texts={texts}
+              t={t}
+              writeText={(content) => navigator.clipboard.writeText(content)}
+              onOpenLink={(url) => window.open(url, '_blank', 'noopener,noreferrer')}
+            />
           </div>
         )}
 
