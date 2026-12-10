@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { SelectedFile } from './draftTypes'
-import { groupSelectedFiles } from './draftModel'
+import { createTextSnippet, groupSelectedFiles } from './draftModel'
 
 function file(path: string, relativePath?: string, size = 100): SelectedFile {
   const name = path.split('/').filter(Boolean).pop() ?? path
@@ -46,5 +46,14 @@ describe('groupSelectedFiles', () => {
     ])
     expect(rows).toHaveLength(2)
     expect(rows.every((r) => r.kind === 'folder' && r.name === 'Photos')).toBe(true)
+  })
+})
+
+describe('createTextSnippet', () => {
+  it('keeps the text exactly as typed, including indentation and trailing newlines', () => {
+    const snippet = createTextSnippet('    return 42\n')
+    expect(snippet.content).toBe('    return 42\n')
+    expect(snippet.size).toBe(14)
+    expect(snippet.name).toBe('return 42')
   })
 })

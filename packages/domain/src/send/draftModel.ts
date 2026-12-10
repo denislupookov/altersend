@@ -125,15 +125,14 @@ export function groupSelectedFiles(files: SelectedFile[]): SelectedRow[] {
 }
 
 export function createTextSnippet(content: string): SelectedFile {
-  const text = content.trim()
   const id = `text-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
   return {
-    name: formatTextSnippetPreview(text, 40),
+    name: formatTextSnippetPreview(content, 40),
     path: id,
     kind: 'text',
-    content: text,
+    content,
     isTemporary: true,
-    size: text.length
+    size: content.length
   }
 }
 
