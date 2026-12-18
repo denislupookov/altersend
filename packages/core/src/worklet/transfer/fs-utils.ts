@@ -7,3 +7,13 @@ export function fileExists(filePath: string): Promise<boolean> {
     )
   })
 }
+
+export function fileSize(filePath: string): Promise<number | null> {
+  return new Promise((resolve) => {
+    ;(
+      fs as unknown as {
+        stat(p: string, cb: (e: unknown, s?: { size: number; isFile(): boolean }) => void): void
+      }
+    ).stat(filePath, (err, stats) => resolve(!err && stats?.isFile() ? stats.size : null))
+  })
+}

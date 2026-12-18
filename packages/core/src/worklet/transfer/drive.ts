@@ -1,5 +1,6 @@
 import Protomux, { type ProtomuxMessage } from 'protomux'
 import c from 'compact-encoding'
+import crypto from 'hypercore-crypto'
 import type { PeerSocket } from 'hyperswarm'
 import {
   sendFile,
@@ -21,6 +22,10 @@ interface Session {
 type ProtomuxChannelLike = NonNullable<ReturnType<Protomux['createChannel']>>
 
 export const PEER_DISCONNECTED_REASON = 'Peer disconnected'
+
+export function chunkDigest(data: Uint8Array): Uint8Array {
+  return crypto.hash(data)
+}
 
 const FREE_RELAY_BYTES_PER_SECOND = 1024 ** 2
 
@@ -162,7 +167,8 @@ export class PeerDrive {
         transferId: fileId,
         name,
         signal: abort.signal,
-        notifyPeerOnCancel: false
+        notifyPeerOnCancel: false,
+        digest: chunkDigest
       })
     } finally {
       channel?.close()

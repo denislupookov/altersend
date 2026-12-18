@@ -40,6 +40,34 @@ receiver cannot detect a peer serving the wrong bytes. That is fine while the
 only source is the authenticated sender; a seeder would need a commitment the
 receiver can check independently.
 
+### Verifying bytes the receiver already has
+
+Two optional messages let a receiver reuse data on disk instead of downloading it
+again:
+
+```
+verify   { indices }                              receiver → sender
+digests  { indices, digests: hex[] | null }       sender → receiver
+```
+
+They are sent between `start` and the first `need`. The receiver hashes its own
+copy of each claimed chunk and keeps only those whose digest matches the
+sender's. The rest go into `need` as usual. A sender built without a `digest`
+function answers `digests: null`. A sender too old to know `verify` does not
+answer at all, so the receiver gives up after a short probe timeout. In both
+cases nothing local is trusted and the file downloads in full, as before.
+
+- **Resume after a restart.** `receiveFile(..., { persistResume: true })` keeps
+  `<target>.part.resume` next to the `.part`. It records which chunks were
+  written, is saved at most every 2 s after an fsync of the `.part`, and is saved
+  again on cancel or failure. `loadResumeState(target, size)` reads it back in a
+  later run. Pass its `bits` as `resumeBits` with `verifyResume: { digest }`,
+  because state from another session is a claim, not proof.
+- **Skip a file that is already there.** `verifyExistingFile(path, channel, { digest })`
+  resolves when every chunk of the complete file at `path` matches the sender's,
+  so no second copy is made. Otherwise it rejects with `VerifyMismatchError` and
+  never writes to the file.
+
 ## Interfaces
 
 The engine imports no filesystem or socket:
