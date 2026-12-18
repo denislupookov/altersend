@@ -1,6 +1,11 @@
 export { SenderSession, type SenderOptions } from './engine/sender'
-export { ReceiverSession, type ReceiverOptions } from './engine/receiver'
-export { IntegrityError } from './engine/errors'
+export {
+  ReceiverSession,
+  type ReceiverOptions,
+  type ReceiverVerifyOptions,
+  type VerifyResult
+} from './engine/receiver'
+export { IntegrityError, VerifyMismatchError } from './engine/errors'
 export { PEER_SILENCE_TIMEOUT_MS } from './engine/constants'
 export { Bitmap } from './engine/bitmap'
 export { selectChunkSize, chunkCount, chunkRange, type ChunkRange } from './engine/chunker'
@@ -14,5 +19,8 @@ export type {
   NeedMessage,
   CompleteMessage,
   AckMessage,
-  CancelMessage
+  CancelMessage,
+  VerifyMessage,
+  DigestsMessage,
+  ChunkDigest
 } from './engine/types'

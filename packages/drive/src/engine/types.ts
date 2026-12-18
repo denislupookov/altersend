@@ -15,7 +15,12 @@ export interface ChunkWriter {
   write(offset: number, data: Uint8Array): Promise<void>
   finalize(): Promise<string>
   abort(): Promise<void>
+  read?(offset: number, length: number): Promise<Uint8Array>
+  /** Called before saving resume state, so the state never claims bytes not yet on disk. */
+  sync?(): Promise<void>
 }
+
+export type ChunkDigest = (data: Uint8Array) => Uint8Array
 
 export interface DriveChannel {
   send(message: ControlMessage): void
@@ -39,6 +44,8 @@ export type ControlMessage =
   | CompleteMessage
   | AckMessage
   | CancelMessage
+  | VerifyMessage
+  | DigestsMessage
 
 export interface StartMessage {
   type: 'start'
@@ -69,4 +76,18 @@ export interface CancelMessage {
   type: 'cancel'
   transferId: string
   reason?: string
+}
+
+export interface VerifyMessage {
+  type: 'verify'
+  transferId: string
+  indices: number[]
+}
+
+/** `digests: null`: the sender cannot hash, so the receiver must not trust its local bytes. */
+export interface DigestsMessage {
+  type: 'digests'
+  transferId: string
+  indices: number[]
+  digests: string[] | null
 }

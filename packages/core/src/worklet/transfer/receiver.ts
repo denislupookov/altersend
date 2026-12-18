@@ -1,7 +1,9 @@
 import {
   receiveFile,
+  verifyExistingFile,
   discardPartial,
   firstFreePath,
+  loadResumeState,
   type Bitmap,
   type DriveChannel
 } from '@altersend/drive'
@@ -16,8 +18,8 @@ import {
   toRelativePath,
   withDisplayName
 } from './utils'
-import { fileExists } from './fs-utils'
-import { PEER_DISCONNECTED_REASON } from './drive'
+import { fileExists, fileSize } from './fs-utils'
+import { PEER_DISCONNECTED_REASON, chunkDigest } from './drive'
 import { PeerLostError } from './peer-lost-error'
 import type { DownloadFileRequest, DownloadFileResult } from '../rpc/protocol'
 import {
@@ -29,12 +31,21 @@ import {
 interface PartialDownload {
   finalPath: string
   bitmap?: Bitmap
+  resumeBits?: Uint8Array
+  /** False for a claim loaded from disk until the sender has vouched for its chunks. */
+  verified: boolean
   received: number
   overwrite?: boolean
 }
 
+type DriveFor = (file: DownloadFileRequest) => Promise<DriveChannel>
+
 function toMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
+}
+
+function isAbort(error: unknown): boolean {
+  return error instanceof Error && error.name === 'AbortError'
 }
 
 export class TransferReceiver {
@@ -46,7 +57,7 @@ export class TransferReceiver {
   async downloadFiles(
     files: DownloadFileRequest[],
     callbacks: DownloaderCallbacks,
-    driveFor: (file: DownloadFileRequest) => Promise<DriveChannel>,
+    driveFor: DriveFor,
     signal?: AbortLike
   ): Promise<DownloadFileResult[]> {
     const results: DownloadFileResult[] = []
@@ -106,10 +117,21 @@ export class TransferReceiver {
       const releaseOuter = onAbort(signal, () => perFile.abort())
 
       try {
-        const channel = await driveFor(file)
-        record(await this.downloadViaDrive(file, targetPath, callbacks, channel, perFile.signal))
+        const adopted = await this.adoptIdenticalFile(
+          file,
+          targetPath,
+          callbacks,
+          driveFor,
+          perFile.signal
+        )
+        if (adopted) {
+          record(adopted)
+        } else {
+          const channel = await driveFor(file)
+          record(await this.downloadViaDrive(file, targetPath, callbacks, channel, perFile.signal))
+        }
       } catch (error) {
-        const cancelled = error instanceof Error && error.name === 'AbortError'
+        const cancelled = isAbort(error)
 
         record(
           new DownloadReporter({
@@ -132,6 +154,52 @@ export class TransferReceiver {
     return results
   }
 
+  // Also runs for `overwrite`: replacing a file with identical bytes is a no-op.
+  private async adoptIdenticalFile(
+    file: DownloadFileRequest,
+    targetPath: string,
+    callbacks: DownloaderCallbacks,
+    driveFor: DriveFor,
+    signal: AbortLike
+  ): Promise<DownloadFileOutcome | null> {
+    if (typeof file.size !== 'number') return null
+    if (this.partials.has(file.fileId)) return null
+    if ((await fileSize(targetPath)) !== file.size) return null
+
+    const channel = await driveFor(file)
+    const events = new DownloadReporter({
+      file,
+      callbacks,
+      targetPath,
+      totalBytes: file.size,
+      pausable: true
+    })
+    const pending = verifyExistingFile(targetPath, channel, {
+      transferId: file.fileId,
+      expectedSize: file.size,
+      digest: chunkDigest,
+      signal
+    })
+    events.started()
+    try {
+      const savedTo = await pending
+      await discardPartial(targetPath)
+      events.completed(savedTo)
+      return { ok: true, savedTo }
+    } catch (err) {
+      if (signal.aborted) {
+        return events.failed('Cancelled', { cancelled: this.paused.delete(file.fileId) })
+      }
+      if (err instanceof Error && err.name === 'VerifyMismatchError') return null
+      if (err instanceof Error && err.name === 'IntegrityError') return null
+      return events.failed(toMessage(err), {
+        resumable: toMessage(err) === PEER_DISCONNECTED_REASON
+      })
+    } finally {
+      channel.close()
+    }
+  }
+
   private async downloadViaDrive(
     file: DownloadFileRequest,
     targetPath: string,
@@ -139,8 +207,10 @@ export class TransferReceiver {
     channel: DriveChannel,
     signal?: AbortLike
   ): Promise<DownloadFileOutcome> {
-    const partial = await this.findResumablePartial(file.fileId, targetPath)
     try {
+      const partial =
+        (await this.findResumablePartial(file.fileId, targetPath)) ??
+        (await this.loadDiskPartial(file, targetPath))
       const overwrite = partial ? partial.overwrite === true : file.overwrite === true
       const finalPath =
         partial?.finalPath ?? (overwrite ? targetPath : await this.availableTargetPath(targetPath))
@@ -154,6 +224,8 @@ export class TransferReceiver {
       const progress: PartialDownload = {
         finalPath,
         bitmap: partial?.bitmap,
+        resumeBits: partial?.resumeBits,
+        verified: partial?.verified ?? true,
         received: partial?.received ?? 0,
         overwrite
       }
@@ -166,10 +238,16 @@ export class TransferReceiver {
         expectedSize: file.size,
         signal,
         overwrite,
-        resumeBits: partial?.bitmap?.serialize(),
+        resumeBits: partial?.bitmap?.serialize() ?? partial?.resumeBits,
+        verifyResume: partial && !partial.verified ? { digest: chunkDigest } : undefined,
+        persistResume: true,
+        onVerified: () => {
+          progress.verified = true
+        },
         onProgress: (bytesTransferred) => events.progressed(bytesTransferred),
         onChunkWritten: (bitmap) => {
           progress.bitmap = bitmap
+          progress.resumeBits = undefined
           progress.received = bitmap.count()
         }
       })
@@ -212,6 +290,23 @@ export class TransferReceiver {
     return partial
   }
 
+  private async loadDiskPartial(
+    file: DownloadFileRequest,
+    targetPath: string
+  ): Promise<PartialDownload | null> {
+    if (typeof file.size !== 'number' || this.isTargetInUse(targetPath)) return null
+    const state = await loadResumeState(targetPath, file.size)
+    if (!state) return null
+    return {
+      finalPath: targetPath,
+      resumeBits: state.bits,
+      verified: false,
+      received: state.chunks,
+      // Only today's choice may decide whether finalize replaces an existing file.
+      overwrite: file.overwrite === true
+    }
+  }
+
   activeDownloadIds(): string[] {
     return Array.from(this.active.keys())
   }
@@ -238,6 +333,16 @@ export class TransferReceiver {
     }
   }
 
+  // Empty `.part` files are preallocated to full size, so only those are dropped.
+  async release(): Promise<void> {
+    this.queued.clear()
+    this.paused.clear()
+    const empty: string[] = []
+    for (const [id, partial] of this.partials) if (partial.received === 0) empty.push(id)
+    await this.discardPartials(empty)
+    this.partials.clear()
+  }
+
   async reset(): Promise<void> {
     this.queued.clear()
     this.paused.clear()
@@ -245,7 +350,7 @@ export class TransferReceiver {
   }
 
   async destroy(): Promise<void> {
-    await this.reset()
+    await this.release()
   }
 
   private isTargetInUse(targetPath: string): boolean {
