@@ -20,7 +20,8 @@ import {
 
 const MAX_ID_LEN = 128
 const MAX_PATH_LEN = 4096
-const MAX_CONTENT_LEN = 65_536
+/** Longest text snippet a receiver accepts in a `transfer-ready` offer. */
+export const MAX_TEXT_CONTENT_LEN = 65_536
 const MAX_MESSAGE_LEN = 1024
 export const MAX_FILES_PER_TRANSFER = 10_000
 
@@ -68,7 +69,7 @@ function isValidTextOffer(x: unknown): x is TextOffer {
     isBoundedString(o.id, MAX_ID_LEN) &&
     isBoundedString(o.transferId, MAX_ID_LEN) &&
     o.kind === 'text' &&
-    isBoundedString(o.content, MAX_CONTENT_LEN)
+    isBoundedString(o.content, MAX_TEXT_CONTENT_LEN)
   )
 }
 

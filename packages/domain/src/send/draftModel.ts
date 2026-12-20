@@ -1,6 +1,7 @@
 import type { RendererTransferEvent } from '@altersend/core'
 import type { SendDraftPhase } from './pageUi'
 import type { BrowserFileLike, SelectedFile, SenderUploadItem } from './draftTypes'
+import { exceedsTextContentLimit } from '../constants/transfer'
 
 export interface SharingStatusEvent extends Extract<RendererTransferEvent, { type: 'status' }> {
   state: 'sharing'
@@ -124,16 +125,20 @@ export function groupSelectedFiles(files: SelectedFile[]): SelectedRow[] {
   return rows
 }
 
+/** Whether `content` can be added as a text snippet: not blank, and short enough to send as typed. */
+export function canAddTextSnippet(content: string): boolean {
+  return content.trim().length > 0 && !exceedsTextContentLimit(content)
+}
+
 export function createTextSnippet(content: string): SelectedFile {
-  const text = content.trim()
   const id = `text-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
   return {
-    name: formatTextSnippetPreview(text, 40),
+    name: formatTextSnippetPreview(content, 40),
     path: id,
     kind: 'text',
-    content: text,
+    content,
     isTemporary: true,
-    size: text.length
+    size: content.length
   }
 }
 

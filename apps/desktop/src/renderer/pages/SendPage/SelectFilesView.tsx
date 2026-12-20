@@ -13,6 +13,7 @@ import { useTranslation } from '@altersend/locales'
 import {
   addSelectedFiles,
   type BrowserFileLike,
+  canAddTextSnippet,
   createTextSnippet,
   formatFileSize,
   formatTextSnippetPreview,
@@ -147,7 +148,7 @@ export function SelectFilesView({ mode = 'files' }: { mode?: SendComposeMode }) 
   }
 
   const addTextItem = () => {
-    if (!trimmedText) return
+    if (!canAddTextSnippet(textInput)) return
     addSelectedFiles([createTextSnippet(textInput)])
     setTextInput('')
   }
@@ -181,7 +182,7 @@ export function SelectFilesView({ mode = 'files' }: { mode?: SendComposeMode }) 
                   <span />
                 )}
                 <Button
-                  disabled={trimmedText.length === 0}
+                  disabled={!canAddTextSnippet(textInput)}
                   onClick={addTextItem}
                   size='sm'
                   variant='primary'
