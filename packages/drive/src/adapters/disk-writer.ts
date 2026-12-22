@@ -3,6 +3,8 @@ import path from '#path'
 import type { FileHandle } from 'node:fs/promises'
 import type { ChunkWriter } from '../engine/types'
 import { firstFreePath } from '../engine/paths'
+import { readRange } from './read-range'
+import { resumeStatePath } from './resume-journal'
 
 export interface DiskWriterOptions {
   overwrite?: boolean
@@ -39,6 +41,15 @@ export class DiskWriter implements ChunkWriter {
     }
   }
 
+  async read(offset: number, length: number): Promise<Uint8Array> {
+    if (!this.handle) throw new Error('DiskWriter.read before allocate')
+    return readRange(this.handle, offset, length)
+  }
+
+  async sync(): Promise<void> {
+    await this.handle?.datasync()
+  }
+
   async finalize(): Promise<string> {
     await this.closeHandle()
     const destination = this.overwrite ? this.targetPath : await freePath(this.targetPath)
@@ -47,6 +58,10 @@ export class DiskWriter implements ChunkWriter {
   }
 
   async abort(): Promise<void> {
+    // Flush before closing so resume state saved after an abort only covers bytes on disk.
+    try {
+      await this.sync()
+    } catch {}
     await this.closeHandle()
   }
 
@@ -74,12 +89,17 @@ export function partialPath(targetPath: string): string {
   return `${targetPath}.part`
 }
 
-export async function discardPartial(targetPath: string): Promise<void> {
+async function unlinkIfPresent(filePath: string, label: string): Promise<void> {
   try {
-    await fs.unlink(partialPath(targetPath))
+    await fs.unlink(filePath)
   } catch (err) {
     if ((err as NodeJS.ErrnoException)?.code !== 'ENOENT') {
-      console.warn('discardPartial: failed to remove', targetPath, err)
+      console.warn(`discardPartial: failed to remove ${label}`, filePath, err)
     }
   }
+}
+
+export async function discardPartial(targetPath: string): Promise<void> {
+  await unlinkIfPresent(resumeStatePath(targetPath), 'resume state')
+  await unlinkIfPresent(partialPath(targetPath), 'partial')
 }

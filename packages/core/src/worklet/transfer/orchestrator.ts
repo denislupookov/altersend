@@ -773,7 +773,8 @@ export class TransferOrchestrator implements TransferRPC {
 
       await this.swarm.endSession()
       await this.sender.reset()
-      await this.receiver.reset()
+      // Ending a session after a dropped connection must not throw away what was received.
+      await this.receiver.release()
 
       this.setRole(null)
       this.sendStatus('disconnected')
@@ -793,7 +794,8 @@ export class TransferOrchestrator implements TransferRPC {
     this.resetPeerAuth()
     this.interruptedDownloads = []
     await this.swarm.endSession()
-    await this.receiver.discardPartials()
+    // Partial downloads are kept: deleting them here made any outage longer than the peer
+    // watchdog cost the whole download.
   }
 
   async setRelayConfig(input: SetRelayConfigInput): Promise<SetRelayConfigReply> {

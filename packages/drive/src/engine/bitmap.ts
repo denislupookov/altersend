@@ -34,6 +34,28 @@ export class Bitmap {
     }
   }
 
+  clear(index: number): void {
+    if (index < 0 || index >= this.size) throw new Error('Bitmap index out of range')
+    const byte = Math.floor(index / 8)
+    const mask = 1 << (index & 7)
+    if ((this.bits[byte] & mask) !== 0) {
+      this.bits[byte] &= ~mask
+      this.setBits--
+    }
+  }
+
+  setAll(): void {
+    for (let i = 0; i < this.size; i++) this.set(i)
+  }
+
+  present(): number[] {
+    const out: number[] = []
+    for (let i = 0; i < this.size; i++) {
+      if (this.get(i)) out.push(i)
+    }
+    return out
+  }
+
   count(): number {
     return this.setBits
   }

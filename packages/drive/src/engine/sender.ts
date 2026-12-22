@@ -1,7 +1,8 @@
-import type { ChunkReader, DriveChannel, ControlMessage } from './types'
+import type { ChunkDigest, ChunkReader, DriveChannel, ControlMessage } from './types'
 import { selectChunkSize, chunkCount, chunkRange } from './chunker'
 import { PEER_SILENCE_TIMEOUT_MS, PROGRESS_STEP_BYTES } from './constants'
 import { Timeout } from './timeout'
+import { MAX_VERIFY_BATCH, digestChunks } from './verify'
 
 interface CancelOptions {
   notifyPeer?: boolean
@@ -13,6 +14,7 @@ export interface SenderOptions {
   highWaterMark?: number
   ackTimeoutMs?: number
   progressStepBytes?: number
+  digest?: ChunkDigest
   onProgress?: (sentBytes: number, totalBytes: number) => void
 }
 
@@ -33,6 +35,7 @@ export class SenderSession {
   private announced = false
   private sending = false
   private settled = false
+  private verifying: Promise<void> = Promise.resolve()
   private readonly ackTimeout: Timeout
   private settle!: { resolve: (savedTo: string) => void; reject: (err: Error) => void }
 
@@ -88,6 +91,12 @@ export class SenderSession {
         if (!this.announced) break
         this.sendChunks(message.indices).catch((err) => this.fail(err))
         break
+      case 'verify':
+        if (!this.announced) break
+        this.verifying = this.verifying
+          .then(() => this.answerVerify(message.indices))
+          .catch((err) => this.fail(err))
+        break
       case 'ack':
         if (this.settled) break
         this.settled = true
@@ -111,6 +120,30 @@ export class SenderSession {
       seen.add(index)
     }
     return true
+  }
+
+  private async answerVerify(indices: number[]): Promise<void> {
+    if (this.settled) return
+    if (
+      !Array.isArray(indices) ||
+      indices.length > MAX_VERIFY_BATCH ||
+      !this.hasValidIndices(indices)
+    ) {
+      this.fail(new Error('Rejected invalid verify request'))
+      return
+    }
+    const digest = this.opts.digest
+    const digests = digest
+      ? await digestChunks(
+          indices,
+          this.size,
+          this.chunkSize,
+          (o, l) => this.reader.read(o, l),
+          digest
+        )
+      : null
+    if (this.settled) return
+    this.channel.send({ type: 'digests', transferId: this.opts.transferId, indices, digests })
   }
 
   private async sendChunks(indices: number[]): Promise<void> {

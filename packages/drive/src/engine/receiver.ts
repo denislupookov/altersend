@@ -1,18 +1,55 @@
-import type { ChunkWriter, DriveChannel, ChunkHeader, ControlMessage } from './types'
+import type {
+  ChunkDigest,
+  ChunkWriter,
+  DriveChannel,
+  ChunkHeader,
+  ControlMessage,
+  DigestsMessage
+} from './types'
 import { selectChunkSize, chunkCount, chunkRange } from './chunker'
 import { Bitmap } from './bitmap'
-import { IntegrityError } from './errors'
+import { IntegrityError, VerifyMismatchError } from './errors'
 import { PEER_SILENCE_TIMEOUT_MS, PROGRESS_INTERVAL_MS, PROGRESS_STEP_BYTES } from './constants'
 import { Timeout } from './timeout'
+import {
+  VERIFY_BATCH_TIMEOUT_MS,
+  VERIFY_PROBE_TIMEOUT_MS,
+  digestChunks,
+  verifyBatches
+} from './verify'
 
 interface CancelOptions {
   notifyPeer?: boolean
+}
+
+export interface ReceiverVerifyOptions {
+  digest: ChunkDigest
+  /**
+   * 'all': the writer holds a complete file that must never be written over, so any mismatch
+   * fails the session instead of re-downloading the differing chunks.
+   */
+  claimed?: 'resume' | 'all'
+  probeTimeoutMs?: number
+  batchTimeoutMs?: number
+}
+
+export interface VerifyResult {
+  claimed: number
+  matched: number
+  unverifiable: boolean
+}
+
+interface PendingDigests {
+  indices: number[]
+  resolve: (digests: string[] | null) => void
 }
 
 export interface ReceiverOptions {
   transferId?: string
   expectedSize?: number
   resumeBits?: Uint8Array
+  verify?: ReceiverVerifyOptions
+  onVerified?: (result: VerifyResult) => void
   stallTimeoutMs?: number
   progressStepBytes?: number
   progressIntervalMs?: number
@@ -38,6 +75,8 @@ export class ReceiverSession {
   private readonly done: Promise<string>
   private tail: Promise<void> = Promise.resolve()
   private readonly silence: Timeout
+  private pendingDigests: PendingDigests | null = null
+  private interrupted = false
 
   constructor(writer: ChunkWriter, channel: DriveChannel, opts: ReceiverOptions) {
     this.writer = writer
@@ -45,9 +84,10 @@ export class ReceiverSession {
     this.opts = opts
     this.transferId = opts.transferId ?? null
     const silenceMs = opts.stallTimeoutMs ?? PEER_SILENCE_TIMEOUT_MS
-    this.silence = new Timeout(silenceMs, () =>
+    this.silence = new Timeout(silenceMs, () => {
+      this.interruptVerify()
       this.enqueue(() => this.fail(new Error(`No data from sender for ${silenceMs}ms`)))
-    )
+    })
     this.done = new Promise<string>((resolve, reject) => {
       this.settle = { resolve, reject }
     })
@@ -80,6 +120,10 @@ export class ReceiverSession {
     return this.bitmap
   }
 
+  get geometry(): { size: number; chunkSize: number } {
+    return { size: this.size, chunkSize: this.chunkSize }
+  }
+
   private onMessage(message: ControlMessage): void {
     if (message.type === 'start') {
       if (this.transferId === null) this.transferId = message.transferId
@@ -89,10 +133,15 @@ export class ReceiverSession {
     }
     if (this.transferId === null || message.transferId !== this.transferId) return
     switch (message.type) {
+      case 'digests':
+        // Not enqueued: onStart is awaiting this reply on the task queue.
+        this.onDigests(message)
+        break
       case 'complete':
         this.enqueue(() => this.onComplete())
         break
       case 'cancel':
+        this.interruptVerify()
         this.enqueue(() =>
           this.fail(new Error(message.reason ?? 'Transfer cancelled by sender'), {
             notifyPeer: false
@@ -130,8 +179,10 @@ export class ReceiverSession {
     this.size = size
     this.chunkSize = chunkSize
     const total = chunkCount(size, chunkSize)
+    const verify = this.opts.verify
+    let bitmap: Bitmap
     try {
-      this.bitmap = this.opts.resumeBits
+      bitmap = this.opts.resumeBits
         ? Bitmap.deserialize(total, this.opts.resumeBits)
         : new Bitmap(total)
     } catch (err) {
@@ -139,17 +190,114 @@ export class ReceiverSession {
         `Resume state does not match this file: ${err instanceof Error ? err.message : String(err)}`
       )
     }
-
-    for (let i = 0; i < total; i++) {
-      if (this.bitmap.get(i)) this.receivedBytes += chunkRange(i, size, chunkSize).length
-    }
+    if (verify?.claimed === 'all') bitmap.setAll()
+    this.bitmap = bitmap
 
     await this.writer.allocate(size)
+
+    if (verify && bitmap.count() > 0) {
+      await this.verifyClaimed(bitmap, verify)
+      if (this.settled || this.cancelling || this.interrupted) return
+    }
+
+    for (let i = 0; i < total; i++) {
+      if (bitmap.get(i)) this.receivedBytes += chunkRange(i, size, chunkSize).length
+    }
+
     this.channel.send({
       type: 'need',
       transferId: this.transferId!,
       indices: this.bitmap.missing()
     })
+  }
+
+  private async verifyClaimed(bitmap: Bitmap, verify: ReceiverVerifyOptions): Promise<void> {
+    const claimed = bitmap.present()
+    const read = this.writer.read?.bind(this.writer)
+    let matched = 0
+    let unverifiable = !read
+    const batches = read ? verifyBatches(claimed, this.chunkSize) : []
+
+    for (let b = 0; b < batches.length; b++) {
+      // A cancel or disconnect is not evidence about the bytes: leave the claim untouched and let
+      // the queued failure report the real reason, so persisted resume state survives.
+      if (this.settled || this.cancelling || this.interrupted) return
+      const indices = batches[b]
+      const remote = await this.requestDigests(
+        indices,
+        b === 0
+          ? (verify.probeTimeoutMs ?? VERIFY_PROBE_TIMEOUT_MS)
+          : (verify.batchTimeoutMs ?? VERIFY_BATCH_TIMEOUT_MS)
+      )
+      if (this.interrupted) return
+      if (!remote) {
+        unverifiable = true
+        break
+      }
+      const local = await digestChunks(indices, this.size, this.chunkSize, read!, verify.digest)
+      for (let i = 0; i < indices.length; i++) {
+        if (local[i] === remote[i]) matched++
+        else bitmap.clear(indices[i])
+      }
+    }
+
+    if (unverifiable) {
+      for (const index of claimed) bitmap.clear(index)
+      matched = 0
+    }
+
+    this.opts.onVerified?.({ claimed: claimed.length, matched, unverifiable })
+
+    if (verify.claimed === 'all' && matched !== claimed.length) {
+      throw new VerifyMismatchError(
+        unverifiable
+          ? 'Sender could not verify the existing file'
+          : `Existing file differs from the sender's (${matched}/${claimed.length} chunks match)`,
+        matched,
+        claimed.length
+      )
+    }
+    if (matched !== claimed.length) this.opts.onChunkWritten?.(bitmap)
+  }
+
+  private requestDigests(indices: number[], timeoutMs: number): Promise<string[] | null> {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => finish(null), timeoutMs)
+      ;(timer as { unref?: () => void }).unref?.()
+      const finish = (digests: string[] | null) => {
+        clearTimeout(timer)
+        if (this.pendingDigests === pending) this.pendingDigests = null
+        resolve(digests)
+      }
+      const pending: PendingDigests = { indices, resolve: finish }
+      this.pendingDigests = pending
+      try {
+        this.channel.send({ type: 'verify', transferId: this.transferId!, indices })
+      } catch {
+        finish(null)
+      }
+    })
+  }
+
+  private onDigests(message: DigestsMessage): void {
+    const pending = this.pendingDigests
+    if (!pending) return
+    const { indices } = pending
+    const sameRequest =
+      Array.isArray(message.indices) &&
+      message.indices.length === indices.length &&
+      message.indices.every((index, i) => index === indices[i])
+    if (!sameRequest) return
+    const valid =
+      Array.isArray(message.digests) &&
+      message.digests.length === indices.length &&
+      message.digests.every((d) => typeof d === 'string')
+    pending.resolve(valid ? message.digests : null)
+  }
+
+  private interruptVerify(): void {
+    this.interrupted = true
+    this.pendingDigests?.resolve(null)
   }
 
   private async onChunk(header: ChunkHeader, data: Uint8Array): Promise<void> {
@@ -212,6 +360,7 @@ export class ReceiverSession {
     if (this.settled || this.cancelling) return
     this.cancelling = true
     this.silence.stop()
+    this.interruptVerify()
     this.enqueue(() => this.fail(new Error(reason)))
   }
 
