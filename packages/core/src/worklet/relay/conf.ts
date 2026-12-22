@@ -4,6 +4,7 @@ import { acquireDht, releaseDht } from './dht'
 import { configureRelay, registerRelayLoader, relayConfigSummary } from './config'
 import { isValidHexKey } from '../transfer/utils'
 import type { CustomRelayInput } from '../rpc/protocol'
+import { configurePushGateways } from '../push/config'
 
 const MAX_ATTEMPTS = 3
 const RETRY_DELAY_MS = 5000
@@ -35,12 +36,17 @@ function validEntries(value: unknown): RelayRecordEntry[] {
   return Array.isArray(value) ? value.filter(isValidEntry) : []
 }
 
+function validKeys(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter(isValidHexKey) : []
+}
+
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 interface RelayRecord {
   relays: RelayRecordEntry[]
   pro: RelayRecordEntry[]
   web: RelayRecordEntry[]
+  push: string[]
 }
 
 type ApplyRecord = (record: RelayRecord) => void
@@ -69,6 +75,7 @@ function createConfSource(pubkeyHex: string, label: string, apply: ApplyRecord):
         relays?: unknown
         pro?: unknown
         web?: unknown
+        push?: unknown
       }
       if (
         Array.isArray(parsed.relays) &&
@@ -78,7 +85,8 @@ function createConfSource(pubkeyHex: string, label: string, apply: ApplyRecord):
         apply({
           relays: parsed.relays as RelayRecordEntry[],
           pro: validEntries(parsed.pro),
-          web: validEntries(parsed.web)
+          web: validEntries(parsed.web),
+          push: validKeys(parsed.push)
         })
         return true
       }
@@ -141,12 +149,13 @@ registerRelayLoader(() => {
 export function startRelayConf(pubkeyHex: string | undefined): void {
   if (!pubkeyHex || official) return
 
-  official = createConfSource(pubkeyHex, 'official', ({ relays, pro, web }) => {
+  official = createConfSource(pubkeyHex, 'official', ({ relays, pro, web, push }) => {
     configureRelay({
       relays: relays.map(toRelayInput),
       proRelays: pro.map(toRelayInput),
       webRelays: web.map((r) => ({ keyHex: r.key, host: r.host }))
     })
+    configurePushGateways(push)
   })
 
   official.ensure()

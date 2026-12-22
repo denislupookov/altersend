@@ -13,6 +13,7 @@ import type {
   DownloadFilesReply,
   InviteResponseInput,
   JoinReply,
+  PushRouteInfo,
   ShareFileRequest,
   ShareFilesReply
 } from '@altersend/core'
@@ -246,14 +247,32 @@ export const inviteDevice = async (
   fileInfo?: { fileCount: number; textCount: number; totalSize: number }
 ): Promise<boolean> => {
   try {
-    const { delivered } = await getTransferApi().worker.inviteDevice({
+    const { delivered, notified } = await getTransferApi().worker.inviteDevice({
       remoteDevicePubkey,
       topic,
       ...fileInfo
     })
-    return delivered
+    return delivered || notified === true
   } catch (error) {
     reportError('inviteDevice', error)
+    return false
+  }
+}
+
+export const getPushRoutes = async (): Promise<PushRouteInfo[] | null> => {
+  try {
+    return await getTransferApi().worker.pushRoutes()
+  } catch (error) {
+    reportError('getPushRoutes', error)
+    return null
+  }
+}
+
+export const openPushInvite = async (payload: string): Promise<boolean> => {
+  try {
+    return await getTransferApi().worker.openPushInvite(payload)
+  } catch (error) {
+    reportError('openPushInvite', error)
     return false
   }
 }

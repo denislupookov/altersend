@@ -136,13 +136,69 @@ declare module 'compact-encoding' {
   export const string: Encoding<string>
   export const uint: Encoding<number>
   export const raw: Encoding<Uint8Array>
+  export const buffer: Encoding<Uint8Array | null>
+  export const none: Encoding<null>
+  export function frame<T>(encoding: Encoding<T>): Encoding<T>
+  export function encode<T>(encoding: Encoding<T>, value: T): Uint8Array
+  export function decode<T>(encoding: Encoding<T>, buffer: Uint8Array): T
   const _default: {
     json: typeof json
     string: typeof string
     uint: typeof uint
     raw: typeof raw
+    buffer: typeof buffer
+    none: typeof none
+    frame: typeof frame
+    encode: typeof encode
+    decode: typeof decode
   }
   export default _default
+}
+
+declare module 'sodium-universal' {
+  const sodium: {
+    crypto_aead_chacha20poly1305_ietf_NPUBBYTES: number
+    crypto_aead_chacha20poly1305_ietf_ABYTES: number
+    randombytes_buf(buffer: Uint8Array): void
+    crypto_aead_chacha20poly1305_ietf_encrypt(
+      cipher: Uint8Array,
+      message: Uint8Array,
+      additionalData: Uint8Array | null,
+      secretNonce: null,
+      nonce: Uint8Array,
+      key: Uint8Array
+    ): number
+    crypto_aead_chacha20poly1305_ietf_decrypt(
+      message: Uint8Array,
+      secretNonce: null,
+      cipher: Uint8Array,
+      additionalData: Uint8Array | null,
+      nonce: Uint8Array,
+      key: Uint8Array
+    ): number
+  }
+  export default sodium
+}
+
+declare module 'protomux-rpc-client' {
+  import type { Encoding } from 'compact-encoding'
+
+  export interface MakeRequestOptions<Req, Res> {
+    requestEncoding?: Encoding<Req>
+    responseEncoding?: Encoding<Res>
+    timeout?: number
+  }
+
+  export default class ProtomuxRpcClient {
+    constructor(dht: unknown, opts?: { requestTimeout?: number })
+    makeRequest<Req, Res>(
+      key: Uint8Array,
+      methodName: string,
+      args: Req,
+      opts?: MakeRequestOptions<Req, Res>
+    ): Promise<Res>
+    close(): Promise<void>
+  }
 }
 
 declare module 'bare-process' {

@@ -19,6 +19,7 @@ import { relayThrough } from '../relay/config'
 import { normalizeKey } from './normalize-key'
 
 export const INVITE_WAIT_MS = 30_000
+export const PUSH_GRACE_MS = 5_000
 
 export interface DiscoverySwarm {
   on(event: 'connection', listener: (socket: PeerSocket, info: PeerInfo) => void): unknown
@@ -41,6 +42,11 @@ export interface DiscoveryDeps {
   }
   emit: (event: TransferIPCMessage) => void
   createSwarm?: CreateDiscoverySwarm
+  notifyOffline?: (
+    peer: RememberedPeer,
+    invite: DeviceInvite,
+    signal: AbortSignal
+  ) => Promise<boolean>
 }
 
 interface DiscoverySession {
@@ -60,6 +66,7 @@ export class DiscoveryCoordinator {
   private readonly sessionWaiters = new Map<string, Set<SessionWaiter>>()
   private readonly joinedTopics = new Set<string>()
   private readonly knownPubkeys = new Set<string>()
+  private readonly pushAborts = new Set<AbortController>()
   private starting: Promise<void> | null = null
 
   constructor(deps: DiscoveryDeps) {
@@ -123,9 +130,6 @@ export class DiscoveryCoordinator {
     this.knownPubkeys.add(normalizeKey(peer.remoteDevicePubkey))
     this.joinTopic(peer.rendezvousTopic)
 
-    const session = await this.waitForSession(normalizeKey(peer.remoteDevicePubkey))
-    if (!session) return { delivered: false }
-
     const identity = await this.deps.deviceIdentityStore.getOrCreate()
     const message: DeviceInvite = {
       type: 'invite',
@@ -136,8 +140,40 @@ export class DiscoveryCoordinator {
       ...(textCount !== undefined ? { textCount } : {}),
       ...(totalSize !== undefined ? { totalSize } : {})
     }
-    session.control.send(message)
-    return { delivered: true }
+
+    const abort = new AbortController()
+    const push: { pending: Promise<boolean> | null } = { pending: null }
+    const pushTimer = setTimeout(() => {
+      push.pending = this.notifyOffline(peer, message, abort)
+    }, PUSH_GRACE_MS)
+    const session = await this.waitForSession(normalizeKey(peer.remoteDevicePubkey))
+    clearTimeout(pushTimer)
+
+    if (session) {
+      abort.abort()
+      session.control.send(message)
+      return { delivered: true }
+    }
+    if (abort.signal.aborted || !push.pending) return { delivered: false }
+    const notified = await push.pending
+    if (abort.signal.aborted || !notified) return { delivered: false }
+    return { delivered: false, notified }
+  }
+
+  private notifyOffline(
+    peer: RememberedPeer,
+    invite: DeviceInvite,
+    abort: AbortController
+  ): Promise<boolean> {
+    const notify = this.deps.notifyOffline
+    if (!notify) return Promise.resolve(false)
+    this.pushAborts.add(abort)
+    return notify(peer, invite, abort.signal)
+      .catch((err: unknown) => {
+        console.warn('DiscoveryCoordinator: push notification failed', err)
+        return false
+      })
+      .finally(() => this.pushAborts.delete(abort))
   }
 
   async respondToInvite(
@@ -181,6 +217,8 @@ export class DiscoveryCoordinator {
   }
 
   cancelWaiters(): void {
+    for (const abort of this.pushAborts) abort.abort()
+    this.pushAborts.clear()
     for (const waiters of this.sessionWaiters.values()) {
       for (const waiter of waiters) {
         clearTimeout(waiter.timer)

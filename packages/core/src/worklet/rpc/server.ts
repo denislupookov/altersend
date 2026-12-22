@@ -22,7 +22,9 @@ const IMMEDIATE_METHODS = new Set<TransferMethod>([
   'testCustomRelay',
   'checkNetwork',
   'inviteDevice',
-  'respondToInvite'
+  'respondToInvite',
+  'pushRoutes',
+  'openPushInvite'
 ])
 
 export function runsWithoutWaiting(method: TransferMethod): boolean {

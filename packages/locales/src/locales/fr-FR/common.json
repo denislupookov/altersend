@@ -165,5 +165,11 @@
     "sentTo": "Fichiers envoyés à {{device}}",
     "someDevice": "un appareil",
     "received": "Fichiers reçus"
+  },
+  "pushInvite": {
+    "channel": "Fichiers entrants",
+    "body": "Souhaite vous envoyer {{items}} ({{size}}). Touchez pour recevoir.",
+    "bodyNoSize": "Souhaite vous envoyer {{items}}. Touchez pour recevoir.",
+    "bodyUnknown": "Souhaite vous envoyer quelque chose. Touchez pour recevoir."
   }
 }

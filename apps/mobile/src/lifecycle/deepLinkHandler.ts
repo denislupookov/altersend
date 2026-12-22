@@ -5,8 +5,10 @@ import {
   extractJoinCode,
   isPairUrl,
   joinSession,
+  openPushInvite,
   webAppUrl
 } from '@altersend/domain'
+import { pushInvitePayload } from './pushInviteLink'
 
 let started = false
 let subscription: { remove(): void } | null = null
@@ -46,6 +48,11 @@ function isAllowedUrl(url: string): boolean {
 
 function handleUrl(url: string): void {
   if (!isAllowedUrl(url)) return
+  const pushPayload = pushInvitePayload(url)
+  if (pushPayload) {
+    openPushInvite(pushPayload)
+    return
+  }
   const code = extractJoinCode(url)
   if (!code) return
 

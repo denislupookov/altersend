@@ -18,7 +18,9 @@ export const API = {
     pauseDownload: 16,
     renamePeer: 17,
     testCustomRelay: 18,
-    checkNetwork: 19
+    checkNetwork: 19,
+    pushRoutes: 20,
+    openPushInvite: 21
   },
   channels: {
     event: 100,

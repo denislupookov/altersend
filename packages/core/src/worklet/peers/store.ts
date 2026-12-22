@@ -37,9 +37,13 @@ export class RememberedPeerStore {
   }
 
   async list(): Promise<RememberedPeer[]> {
+    return (await this.tryList()) ?? []
+  }
+
+  async tryList(): Promise<RememberedPeer[] | null> {
     return this.run(async () => {
       const db = await this.ensureOpen()
-      if (!db) return []
+      if (!db) return null
       const out: RememberedPeer[] = []
       for await (const record of db.find(COLLECTION, {})) {
         if (isValidRememberedPeer(record)) out.push(record)

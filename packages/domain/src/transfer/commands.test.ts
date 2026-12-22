@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { bindTransferApi } from './binding'
-import { acceptInvite, renamePeer } from './commands'
+import { acceptInvite, inviteDevice, openPushInvite, renamePeer } from './commands'
 import { initialTransferSessionState } from './reducer'
 import { transferStore } from './store'
 import type { TransferApi } from './binding'
@@ -146,5 +146,33 @@ describe('acceptInvite', () => {
     await acceptInvite(invite)
 
     expect(calls).toEqual(['disconnect', `join:${TOPIC}`])
+  })
+})
+
+describe('inviteDevice', () => {
+  it('counts a pushed invite as sent', async () => {
+    bindWorker({
+      inviteDevice: () => Promise.resolve({ delivered: false, notified: true })
+    })
+
+    expect(await inviteDevice(KEY, TOPIC)).toBe(true)
+  })
+
+  it('reports an invite that was neither delivered nor pushed', async () => {
+    bindWorker({
+      inviteDevice: () => Promise.resolve({ delivered: false })
+    })
+
+    expect(await inviteDevice(KEY, TOPIC)).toBe(false)
+  })
+})
+
+describe('openPushInvite', () => {
+  it('returns false when the worker rejects', async () => {
+    bindWorker({
+      openPushInvite: () => Promise.reject(new Error('worker gone'))
+    })
+
+    expect(await openPushInvite('payload')).toBe(false)
   })
 })

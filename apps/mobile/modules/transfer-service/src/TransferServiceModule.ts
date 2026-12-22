@@ -14,6 +14,13 @@ interface TransferServiceNativeModule {
   update(content: TransferNotificationContent): Promise<void>
   notifyCompleted(title: string, text: string, channelName: string): Promise<void>
   setTransferring(transferring: boolean): Promise<void>
+  openSealedInvite(keyHex: string, sealedBase64: string): Promise<string | null>
+  showInviteNotification(
+    title: string,
+    body: string,
+    url: string,
+    channelName: string
+  ): Promise<void>
   stop(): Promise<void>
   addListener(event: 'onStopped', listener: () => void): { remove: () => void }
 }
@@ -49,6 +56,19 @@ export function notifyTransferCompleted(
 
 export function setTransferServiceTransferring(transferring: boolean): Promise<void> {
   return withModule((module) => module.setTransferring(transferring))
+}
+
+export function openSealedInvite(keyHex: string, sealedBase64: string): Promise<string | null> {
+  return nativeModule ? nativeModule.openSealedInvite(keyHex, sealedBase64) : Promise.resolve(null)
+}
+
+export function showInviteNotification(
+  title: string,
+  body: string,
+  url: string,
+  channelName: string
+): Promise<void> {
+  return withModule((module) => module.showInviteNotification(title, body, url, channelName))
 }
 
 export function stopTransferService(): Promise<void> {

@@ -3,7 +3,7 @@
   "name": "@altersend/mobile",
   "version": "2.1.0",
   "description": "AlterSend mobile app (React Native / Expo)",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "scripts": {
     "build:packages": "cd ../.. && npm run build:libs",
     "prestart": "npm run build:packages && npm run bundle-bare",
@@ -41,6 +41,8 @@
     "@altersend/locales": "2.1.0",
     "@expo/ui": "~56.0.25",
     "@expo/vector-icons": "^15.0.2",
+    "@react-native-firebase/app": "^27.2.0",
+    "@react-native-firebase/messaging": "^27.2.0",
     "@sentry/react-native": "^8.21.0",
     "b4a": "^1.6.7",
     "expo": "~56.0.18",
@@ -79,6 +81,7 @@
     "react-strict-dom": "^0.0.55"
   },
   "devDependencies": {
+    "@bacons/apple-targets": "^5.0.0",
     "@types/react": "~19.2.10",
     "bare-pack": "^2.0.1",
     "react-native-svg-transformer": "^1.5.3",

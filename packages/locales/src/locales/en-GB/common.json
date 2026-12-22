@@ -165,5 +165,11 @@
     "sentTo": "Files sent to {{device}}",
     "someDevice": "a device",
     "received": "Files received"
+  },
+  "pushInvite": {
+    "channel": "Incoming files",
+    "body": "Wants to send you {{items}} ({{size}}). Tap to receive.",
+    "bodyNoSize": "Wants to send you {{items}}. Tap to receive.",
+    "bodyUnknown": "Wants to send you something. Tap to receive."
   }
 }

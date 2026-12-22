@@ -165,5 +165,11 @@
     "sentTo": "{{device}}(으)로 파일을 보냈습니다",
     "someDevice": "기기",
     "received": "파일을 받았습니다"
+  },
+  "pushInvite": {
+    "channel": "받는 파일",
+    "body": "{{items}}({{size}})을 보내려고 합니다. 탭하여 받으세요.",
+    "bodyNoSize": "{{items}}을 보내려고 합니다. 탭하여 받으세요.",
+    "bodyUnknown": "무언가를 보내려고 합니다. 탭하여 받으세요."
   }
 }

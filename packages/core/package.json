@@ -47,7 +47,9 @@
     "hyperdb": "^6.7.0",
     "hyperdht": "^6.32.0",
     "hyperswarm": "^4.17.0",
-    "protomux": "^3.7.0"
+    "protomux": "^3.7.0",
+    "protomux-rpc-client": "^2.4.1",
+    "sodium-universal": "^4.0.1"
   },
   "devDependencies": {
     "@hyperswarm/secret-stream": "^6.9.1",

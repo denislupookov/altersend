@@ -33,7 +33,8 @@ export type {
   InviteResponseReply,
   RenamePeerInput,
   InitDeviceSecretReply,
-  DeviceSecretInit
+  DeviceSecretInit,
+  PushRouteInfo
 } from './worklet/rpc/protocol'
 
 export { TRANSFER_ERROR_CODES } from './worklet/rpc/events'

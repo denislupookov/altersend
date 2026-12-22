@@ -1,0 +1,13 @@
+diff --git a/node_modules/@react-native-firebase/app/firebase_spm.rb b/node_modules/@react-native-firebase/app/firebase_spm.rb
+index d6b24be..eacab47 100644
+--- a/node_modules/@react-native-firebase/app/firebase_spm.rb
++++ b/node_modules/@react-native-firebase/app/firebase_spm.rb
+@@ -691,7 +691,7 @@ def rnfirebase_restore_dynamic_linkage_after_expo_prebuilt!(installer)
+   static_library = Pod::BuildType.static_library
+   dynamic_framework = Pod::BuildType.dynamic_framework
+   restored_targets = installer.pod_targets.select do |target|
+-    target.name.start_with?('RNFB') && target.build_type == static_library
++    target.name.start_with?('RNFB') && target.send(:build_type) == static_library
+   end
+ 
+   restored_targets.each do |target|

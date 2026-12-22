@@ -62,7 +62,13 @@
         "babel.config.{js,cjs}"
       ],
       "project": ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}", "scripts/**/*.{js,cjs,mjs}"],
-      "ignoreDependencies": ["b4a", "react-native-b4a", "react-strict-dom", "expo-updates"],
+      "ignoreDependencies": [
+        "b4a",
+        "react-native-b4a",
+        "react-strict-dom",
+        "expo-updates",
+        "@bacons/apple-targets"
+      ],
       "ignoreUnresolved": ["^\\./ConfirmDialog$", "^\\./IconButton$", "^\\./media$"],
       "ignoreBinaries": ["eas"]
     },

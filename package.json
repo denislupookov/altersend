@@ -7,6 +7,7 @@
     "apps/*"
   ],
   "scripts": {
+    "postinstall": "patch-package",
     "dev": "npm run desktop:dev",
     "build:libs": "npm run build -w packages/drive && npm run build -w packages/core && npm run build -w packages/locales && npm run build -w packages/domain && npm run build -w packages/components",
     "mobile": "npm run build:libs && npm run ios -w apps/mobile",
@@ -49,6 +50,7 @@
     "husky": "^9.1.7",
     "knip": "^6.14.1",
     "lint-staged": "^16.4.0",
+    "patch-package": "^8.0.1",
     "prettier": "~3.8.3",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.59.2"

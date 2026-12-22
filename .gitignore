@@ -68,6 +68,8 @@ apps/mobile/ios
 apps/mobile/android
 apps/mobile/.expo
 apps/mobile/bundles
+apps/mobile/GoogleService-Info.plist
+apps/mobile/google-services.json
 
 storage-2
 storage-3

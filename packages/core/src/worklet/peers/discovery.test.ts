@@ -5,6 +5,7 @@ import type { PeerInfo, PeerSocket } from 'hyperswarm'
 import {
   DiscoveryCoordinator,
   INVITE_WAIT_MS,
+  PUSH_GRACE_MS,
   type DiscoveryDeps,
   type DiscoverySwarm
 } from './discovery'
@@ -58,7 +59,7 @@ function makePeer(): RememberedPeer {
   }
 }
 
-function setup(peers: RememberedPeer[] = []) {
+function setup(peers: RememberedPeer[] = [], overrides: Partial<DiscoveryDeps> = {}) {
   const emits: TransferIPCMessage[] = []
   const joins: Uint8Array[] = []
   const destroy = vi.fn(async () => {})
@@ -89,7 +90,8 @@ function setup(peers: RememberedPeer[] = []) {
     createSwarm: (opts) => {
       firewall = opts.firewall
       return swarm
-    }
+    },
+    ...overrides
   }
 
   const coordinator = new DiscoveryCoordinator(deps)
@@ -168,6 +170,105 @@ describe('DiscoveryCoordinator', () => {
       const { coordinator } = setup([peer])
       const invitePromise = coordinator.invite(peer.remoteDevicePubkey, hex(crypto.randomBytes(32)))
       await vi.advanceTimersByTimeAsync(INVITE_WAIT_MS + 100)
+      expect(await invitePromise).toEqual({ delivered: false })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('pushes the invite when the peer is still offline after the grace period', async () => {
+    vi.useFakeTimers()
+    try {
+      const peer = makePeer()
+      const notifyOffline = vi.fn(async () => true)
+      const { coordinator } = setup([peer], { notifyOffline })
+      const topic = hex(crypto.randomBytes(32))
+      const invitePromise = coordinator.invite(peer.remoteDevicePubkey, topic, 1, 0, 10)
+      await vi.advanceTimersByTimeAsync(INVITE_WAIT_MS + 100)
+
+      expect(await invitePromise).toEqual({ delivered: false, notified: true })
+      expect(notifyOffline).toHaveBeenCalledWith(
+        peer,
+        expect.objectContaining({ type: 'invite', topic, fileCount: 1, totalSize: 10 }),
+        expect.any(AbortSignal)
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('skips the push when the peer connects within the grace period', async () => {
+    vi.useFakeTimers()
+    try {
+      const peer = makePeer()
+      const notifyOffline = vi.fn(async () => true)
+      const { coordinator, connect } = setup([peer], { notifyOffline })
+      const invitePromise = coordinator.invite(peer.remoteDevicePubkey, hex(crypto.randomBytes(32)))
+      await vi.advanceTimersByTimeAsync(PUSH_GRACE_MS / 2)
+
+      connect(peer.remoteDevicePubkey)
+      expect(await invitePromise).toEqual({ delivered: true })
+      await vi.advanceTimersByTimeAsync(PUSH_GRACE_MS)
+      expect(notifyOffline).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('still delivers over P2P when the peer connects after the push', async () => {
+    vi.useFakeTimers()
+    try {
+      const peer = makePeer()
+      let signal: AbortSignal | null = null
+      const notifyOffline = vi.fn((_peer: RememberedPeer, _invite: unknown, s: AbortSignal) => {
+        signal = s
+        return new Promise<boolean>(() => {})
+      })
+      const { coordinator, connect } = setup([peer], { notifyOffline })
+      const invitePromise = coordinator.invite(peer.remoteDevicePubkey, hex(crypto.randomBytes(32)))
+      await vi.advanceTimersByTimeAsync(PUSH_GRACE_MS + 100)
+
+      connect(peer.remoteDevicePubkey)
+      expect(await invitePromise).toEqual({ delivered: true })
+      expect(notifyOffline).toHaveBeenCalledTimes(1)
+      expect(signal!.aborted).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('aborts the push and stops waiting when the invite is cancelled', async () => {
+    vi.useFakeTimers()
+    try {
+      const peer = makePeer()
+      let signal: AbortSignal | null = null
+      const notifyOffline = vi.fn((_peer: RememberedPeer, _invite: unknown, s: AbortSignal) => {
+        signal = s
+        return new Promise<boolean>(() => {})
+      })
+      const { coordinator } = setup([peer], { notifyOffline })
+      const invitePromise = coordinator.invite(peer.remoteDevicePubkey, hex(crypto.randomBytes(32)))
+      await vi.advanceTimersByTimeAsync(PUSH_GRACE_MS + 100)
+
+      coordinator.cancelWaiters()
+      expect(await invitePromise).toEqual({ delivered: false })
+      expect(signal!.aborted).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('reports not notified when the push fails', async () => {
+    vi.useFakeTimers()
+    try {
+      const peer = makePeer()
+      const notifyOffline = vi.fn(async () => {
+        throw new Error('gateway down')
+      })
+      const { coordinator } = setup([peer], { notifyOffline })
+      const invitePromise = coordinator.invite(peer.remoteDevicePubkey, hex(crypto.randomBytes(32)))
+      await vi.advanceTimersByTimeAsync(INVITE_WAIT_MS + 100)
+
       expect(await invitePromise).toEqual({ delivered: false })
     } finally {
       vi.useRealTimers()

@@ -54,6 +54,14 @@ class TransferServiceModule : Module() {
       }
     }
 
+    AsyncFunction("openSealedInvite") { keyHex: String, sealedBase64: String ->
+      InviteCipher.open(keyHex, sealedBase64)
+    }
+
+    AsyncFunction("showInviteNotification") { title: String, body: String, url: String, channelName: String ->
+      InviteNotification(requireContext()).show(title, body, url, channelName)
+    }
+
     AsyncFunction("setTransferring") { transferring: Boolean ->
       TransferForegroundService.setTransferring(transferring)
     }

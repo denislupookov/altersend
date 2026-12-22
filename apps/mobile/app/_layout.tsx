@@ -40,6 +40,7 @@ import { useAlterSendFonts } from '../src/theme/useAlterSendFonts'
 import { startAppStateBridge } from '../src/lifecycle/appStateBridge'
 import { startBackgroundTransferService } from '../src/lifecycle/backgroundTransferService'
 import { startDeepLinkHandler } from '../src/lifecycle/deepLinkHandler'
+import { startPushNotifications } from '../src/lifecycle/pushNotifications'
 import { DeepLinkGate } from '../src/lifecycle/DeepLinkGate'
 import { getSavedLocalePreference } from '../src/lifecycle/localePreferenceStorage'
 import {
@@ -78,6 +79,7 @@ startBackgroundReconnectEffect()
 startDownloadRetryEffect()
 startBackgroundTransferService()
 startDownloadRoutingEffect()
+startPushNotifications()
 startDeepLinkHandler()
 
 function MobileCrashScreen({ error, onRestart }: { error: Error; onRestart: () => void }) {

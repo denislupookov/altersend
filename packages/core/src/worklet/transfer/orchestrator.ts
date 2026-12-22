@@ -10,7 +10,7 @@ import {
   type TransferStatus,
   type StatusEvent
 } from '../rpc/events'
-import { BadRequestError } from '../rpc/protocol'
+import { BadRequestError, type PushRouteInfo } from '../rpc/protocol'
 import type {
   DisconnectReply,
   DownloadFileRequest,
@@ -83,6 +83,8 @@ import { applyCustomRelay } from '../relay/conf'
 import { testCustomRelayConnection } from '../relay/testConnection'
 import { checkNetwork as runNetworkCheck } from '../relay/networkCheck'
 import { upgradeWebRelay } from '../relay/upgradeWebRelay'
+import { PushInbox } from '../push/inbox'
+import { notifyOfflinePeer } from '../push/notify'
 
 function createTransferId(): string {
   return crypto.randomBytes(16).toString('hex')
@@ -139,6 +141,7 @@ export class TransferOrchestrator implements TransferRPC {
   private readonly recognition: RecognitionCoordinator
   private readonly remember: RememberCoordinator
   private readonly discovery: DiscoveryCoordinator
+  private readonly pushInbox: PushInbox
 
   private readonly pairing: PairingCoordinator
 
@@ -181,6 +184,16 @@ export class TransferOrchestrator implements TransferRPC {
       { identityStore, drive: true }
     )
     this.discovery = new DiscoveryCoordinator({
+      deviceIdentityStore: this.deviceIdentityStore,
+      rememberedStore: this.rememberedStore,
+      emit: (event) => {
+        if (event.type === 'invite-received') this.pushInbox.markHandled(event.topic)
+        this.emitIPC(event)
+      },
+      notifyOffline: notifyOfflinePeer
+    })
+
+    this.pushInbox = new PushInbox({
       deviceIdentityStore: this.deviceIdentityStore,
       rememberedStore: this.rememberedStore,
       emit: (event) => this.emitIPC(event)
@@ -295,6 +308,14 @@ export class TransferOrchestrator implements TransferRPC {
 
   respondToInvite(input: InviteResponseInput): Promise<InviteResponseReply> {
     return this.discovery.respondToInvite(input.remoteDevicePubkey, input.topic, input.response)
+  }
+
+  pushRoutes(): Promise<PushRouteInfo[]> {
+    return this.pushInbox.directory()
+  }
+
+  openPushInvite(payload: string): Promise<boolean> {
+    return this.pushInbox.open(payload)
   }
 
   private onPeerDisconnected(peerKey: string | null, remainingCount: number): void {

@@ -165,5 +165,11 @@
     "sentTo": "文件已发送至 {{device}}",
     "someDevice": "某台设备",
     "received": "文件已接收"
+  },
+  "pushInvite": {
+    "channel": "传入的文件",
+    "body": "想向你发送 {{items}}（{{size}}）。轻点以接收。",
+    "bodyNoSize": "想向你发送 {{items}}。轻点以接收。",
+    "bodyUnknown": "想向你发送一些内容。轻点以接收。"
   }
 }

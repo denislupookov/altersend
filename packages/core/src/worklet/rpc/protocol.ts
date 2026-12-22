@@ -92,6 +92,7 @@ export interface InviteDeviceInput {
 
 export interface InviteDeviceReply {
   delivered: boolean
+  notified?: boolean
 }
 
 export interface InviteResponseInput {
@@ -138,6 +139,12 @@ export type NetworkStatus = 'direct' | 'limited' | 'offline'
 
 export interface NetworkCheckReply {
   status: NetworkStatus
+}
+
+export interface PushRouteInfo {
+  topic: string
+  key: string
+  deviceName: string
 }
 
 export interface RPCErrorPayload {
@@ -194,6 +201,8 @@ export interface TransferRPC {
   setRelayConfig(input: SetRelayConfigInput): Promise<SetRelayConfigReply>
   testCustomRelay(): Promise<TestCustomRelayReply>
   checkNetwork(): Promise<NetworkCheckReply>
+  pushRoutes(): Promise<PushRouteInfo[]>
+  openPushInvite(payload: string): Promise<boolean>
 }
 
 export class BadRequestError extends Error {

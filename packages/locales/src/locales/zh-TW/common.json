@@ -165,5 +165,11 @@
     "sentTo": "檔案已傳送至 {{device}}",
     "someDevice": "某台裝置",
     "received": "檔案已接收"
+  },
+  "pushInvite": {
+    "channel": "傳入的檔案",
+    "body": "想傳送 {{items}}（{{size}}）給你。點一下即可接收。",
+    "bodyNoSize": "想傳送 {{items}} 給你。點一下即可接收。",
+    "bodyUnknown": "想傳送一些內容給你。點一下即可接收。"
   }
 }
