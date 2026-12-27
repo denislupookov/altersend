@@ -28,6 +28,19 @@ function flattenStringEntries(value: unknown, prefix = ''): StringEntry[] {
   )
 }
 
+function findSimplifiedChinese(resources: unknown): StringEntry[] {
+  const bytes: number[] = []
+  // Big5 is the Traditional Chinese charset, so Simplified-only characters are not in it.
+  for (let lead = 0xa4; lead <= 0xf9; lead++) {
+    for (let trail = 0x40; trail <= 0xfe; trail++) bytes.push(lead, trail)
+  }
+  const big5 = new Set(new TextDecoder('big5').decode(Uint8Array.from(bytes)))
+
+  return flattenStringEntries(resources).filter(({ value }) =>
+    [...value].some((char) => /\p{Script=Han}/u.test(char) && !big5.has(char))
+  )
+}
+
 function isPlaceholderOnly(value: string): boolean {
   const withoutPlaceholders = value.replace(/\{\{[^}]+\}\}/g, '')
   const withoutPunctuation = withoutPlaceholders.replace(/[\s%.,:;!?()[\]{}'"“”‘’…·\-–—+/#|]+/g, '')
@@ -139,18 +152,29 @@ describe('translation resources', () => {
     }
   })
 
-  it('writes zh-TW in Traditional Chinese', () => {
-    const bytes: number[] = []
-    // Big5 is the Traditional Chinese charset, so Simplified-only characters are not in it.
-    for (let lead = 0xa4; lead <= 0xf9; lead++) {
-      for (let trail = 0x40; trail <= 0xfe; trail++) bytes.push(lead, trail)
-    }
-    const big5 = new Set(new TextDecoder('big5').decode(Uint8Array.from(bytes)))
-
-    const simplified = flattenStringEntries(RESOURCES['zh-TW']).filter(({ value }) =>
-      [...value].some((char) => /\p{Script=Han}/u.test(char) && !big5.has(char))
+  it('keeps placeholders, tags and line breaks aligned with en-US', () => {
+    const tokens = (value: string) =>
+      [...new Set(value.match(/\{\{[^}]+\}\}|<\/?\w+>/g))].sort().concat(value.match(/\n/g) ?? [])
+    const source = new Map(
+      flattenStringEntries(RESOURCES['en-US']).map(({ path, value }) => [path, value])
     )
-    expect(simplified).toEqual([])
+
+    for (const locale of SUPPORTED_LOCALES) {
+      for (const { path, value } of flattenStringEntries(RESOURCES[locale.code])) {
+        expect(tokens(value), `${locale.code}/${path}`).toEqual(tokens(source.get(path) ?? ''))
+      }
+    }
+  })
+
+  it('writes zh-TW in Traditional Chinese', () => {
+    expect(findSimplifiedChinese(RESOURCES['zh-TW'])).toEqual([])
+  })
+
+  it('detects Simplified Chinese in zh-CN', () => {
+    expect(findSimplifiedChinese(RESOURCES['zh-CN'])).toContainEqual({
+      path: 'common.files.count_other',
+      value: RESOURCES['zh-CN'].common.files.count_other
+    })
   })
 
   it('includes plural keys for file counts in every locale', () => {
