@@ -51,6 +51,6 @@ Installers land in `apps/desktop/out/`. For macOS local dev builds (no notarizat
 
 ## Code signing
 
-- **macOS:** notarization is wired via `scripts/notarize.cjs` — requires `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` env vars, and a keychain profile named `notary`. See [Apple's notary tool docs](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow).
+- **macOS:** notarization is wired via `scripts/notarize.cjs` — requires the `APPLE_API_KEY_PATH`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` env vars, or `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. See [Apple's notary tool docs](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow).
 - **Windows:** uses SignPath.io (free for verified OSS projects) via GitHub Actions — see the signing steps in `.github/workflows/release-desktop.yml`.
 - **Linux:** AppImage doesn't require signing.

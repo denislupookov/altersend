@@ -1,6 +1,6 @@
 # Architecture
 
-AlterSend is a monorepo with two apps (desktop, mobile) sharing five packages (core, drive, domain, components, locales). All P2P networking runs in a Bare worklet process, isolated from both the UI and the host runtime.
+AlterSend is a monorepo with three apps (desktop, mobile, web) and five shared packages (core, drive, domain, components, locales). On desktop and mobile, all P2P networking runs in a Bare worklet process, isolated from both the UI and the host runtime.
 
 ## Repository layout
 
@@ -8,6 +8,7 @@ AlterSend is a monorepo with two apps (desktop, mobile) sharing five packages (c
 apps/
   desktop/          Electron app (macOS, Windows, Linux)
   mobile/           React Native / Expo app (iOS, Android)
+  web/              Browser receiver
 packages/
   core/             P2P protocol — Hyperswarm, transfer orchestration, device pairing, RPC
   drive/            Chunked file transfer — fixed chunks, pread/pwrite, resume
@@ -81,7 +82,7 @@ Locale metadata, preference resolution, i18next setup, and bundled catalogs for 
 
 ## Transfer flow
 
-1. **Sender** opens the share screen → the worklet generates a single-use topic: a random 32-byte key, hex-encoded to a 64-char join code, displayed as QR / `com.altersend.mobile://join/<topic>`.
+1. **Sender** opens the share screen → the worklet generates a single-use topic: a random 32-byte key, hex-encoded to a 64-char join code, displayed as QR / `altersend://join/<topic>`.
 2. **Receiver** scans or types the code → domain validates and extracts the topic, passes it to core.
 3. Both sides join the Hyperswarm topic; on connection they open control and drive channels over the noise-encrypted socket.
 4. **Topic authentication** — each side challenges the other to prove it holds the join code: the sender releases offers only to a proven receiver, and the receiver accepts offers only from a proven sender. See [Topic authentication](#topic-authentication).
@@ -110,9 +111,9 @@ Challenges and proofs carry `authVersion: 2`. For the transition, a sender still
 
 Most transfers connect directly via hole-punching. When two peers can't reach each other — typically both behind symmetric NAT (e.g. both on a VPN) — the transfer falls back to a **blind relay**: a public server that pairs the peers and forwards their already-encrypted UDX stream, never holding the keys to decrypt it.
 
-- **Engagement** — `relay/config.ts` exposes `relayThrough` in "eager" mode: when enabled it always offers the relay, so hyperdht races a relayed path against a direct punch and upgrades to direct if the punch lands.
+- **Engagement** — `relay/config.ts` exposes `relayThrough`: when enabled, it offers the relay once hole-punching to a peer has failed or when the local NAT is randomized, and the connection upgrades to direct if a punch lands.
 - **Discovery** — the relay key isn't baked in. `relay/conf.ts` reads the relay list from a signed DHT **mutable record** (public key injected at build via `--relay-conf-pubkey`), so relays rotate with no app release. Fetched lazily once the relay is enabled, with bounded retry (the worklet keeps no persistent core storage, so a hypercore won't do).
-- **Classification** — `TransferSwarm.classifyConnection` matches a peer's `remoteHost` against known relay hosts and emits a per-peer `connection-type` (`direct` / `relay`), keyed per sender; the UI shows **Connected** vs **Connected via relay**.
+- **Classification** — `TransferSwarm.classifyConnection` matches a peer's `remoteHost` against known relay hosts and emits a per-peer `connection-type` (`direct` / `relay` / `own-relay`), keyed per sender; the UI shows **Connected** vs **Connected via relay**.
 - **Caps** — a relay caps how much a session forwards. A sender raises its own cap with a short-lived token signed by the entitlement service and verified against the relay's public key: `relay/announce.ts` sends it over a protomux `altersend-pro` channel, and `config.ts` releases it only while sending and only to a key from the signed relay list. A browser receiver asks its sender for the upgrade via the `web-relay` control message; `upgradeWebRelay.ts` dials the relay to announce it. Enforced relay-side.
 
 The app is only ever a relay _client_ — it holds the relay's public key and address, never a secret.
@@ -123,7 +124,7 @@ The app is only ever a relay _client_ — it holds the relay's public key and ad
 
 A browser can't speak the UDP-based DHT directly, so it tunnels DHT operations over a WebSocket to a **hyperswarm-dht-relay**. The relay is **non-custodial** (`{ custodial: false }`): the browser generates and keeps its own keypair, so the relay only proxies traffic and the peer connection stays Noise-encrypted end to end — the relay is blind to content, exactly like the native blind relay.
 
-Two dht-relays are available — **Frankfurt** (`relay.altersend.com`) and **Singapore** (`relay-sg.altersend.com`). On startup the client opens a socket to both and keeps whichever connects first (`fastestRelay`), falling back to the other if one is down. From there it looks up the sender's discovery key, connects, authenticates, and streams chunks into a browser download sink (`apps/web/src/transfer/relay.ts`). Relay hosts can be overridden in dev with `VITE_RELAY_URL`.
+Four dht-relays are available — `relay.altersend.com`, `relay-sg.altersend.com`, `relay-in.altersend.com` and `relay-us.altersend.com`. On startup the client opens a socket to all of them and keeps whichever connects first (`fastestRelay`), so it still connects if one is down. From there it looks up the sender's discovery key, connects, authenticates, and streams chunks into a browser download sink (`apps/web/src/transfer/relay.ts`). Relay hosts can be overridden in dev with `VITE_RELAY_URL`.
 
 ## Remembered devices & pairing
 
@@ -139,7 +140,7 @@ You can **pair** devices you trust to send to them later without a code. This li
 - **Pairing** — the QR opens a pairing swarm on a fresh topic; both sides exchange a signed `pairing-info` (pubkey + name, signed over the noise handshake so it can't be relayed) and vote to remember each other, deriving a shared rendezvous topic. A live transfer peer can pair via the "Pair" button (`RememberCoordinator`).
 - **Discovery & invites** — the discovery swarm uses the device keypair, firewalled to remembered pubkeys, keeping background links to paired devices. To send without a code you "invite" one: the worklet joins its rendezvous topic and sends an invite it can accept.
 - **Recognition (privacy)** — to badge an already-paired peer without revealing identity, each side sends only a **signature** over the handshake (no pubkey/name); the receiver matches it against its own remembered devices. A non-paired peer learns nothing.
-- **Persistence** — a transfer keeps nothing on disk beyond the file being written; device identity and the remembered-peer list persist.
+- **Persistence** — a transfer keeps nothing on disk beyond the file being written and its per-topic keypair; device identity and the remembered-peer list persist.
 
 ## IPC bridge (desktop)
 
