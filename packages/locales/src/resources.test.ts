@@ -139,6 +139,20 @@ describe('translation resources', () => {
     }
   })
 
+  it('writes zh-TW in Traditional Chinese', () => {
+    const bytes: number[] = []
+    // Big5 is the Traditional Chinese charset, so Simplified-only characters are not in it.
+    for (let lead = 0xa4; lead <= 0xf9; lead++) {
+      for (let trail = 0x40; trail <= 0xfe; trail++) bytes.push(lead, trail)
+    }
+    const big5 = new Set(new TextDecoder('big5').decode(Uint8Array.from(bytes)))
+
+    const simplified = flattenStringEntries(RESOURCES['zh-TW']).filter(({ value }) =>
+      [...value].some((char) => /\p{Script=Han}/u.test(char) && !big5.has(char))
+    )
+    expect(simplified).toEqual([])
+  })
+
   it('includes plural keys for file counts in every locale', () => {
     for (const locale of SUPPORTED_LOCALES) {
       expect(RESOURCES[locale.code].common.files.count_one, locale.code).toBeTruthy()

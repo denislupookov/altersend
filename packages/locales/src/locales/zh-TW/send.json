@@ -1,7 +1,7 @@
 {
   "page": {
     "selecting": {
-      "title": "发送文件",
+      "title": "傳送檔案",
       "description": "選擇一個或多個檔案並產生一次性代碼以進行直接加密傳輸。"
     },
     "preparing": {
@@ -57,9 +57,9 @@
     "updateRequired": "更新以連接"
   },
   "connection": {
-    "placeholder": "正在生成安全密钥...",
-    "copyLabel": "复制连接代码",
-    "showQrLabel": "显示QR代码",
+    "placeholder": "正在產生安全金鑰...",
+    "copyLabel": "複製連線代碼",
+    "showQrLabel": "顯示 QR 碼",
     "qrCodeLabel": "連接金鑰的 QR 代碼",
     "qrModalDescription": "在另一個裝置上開啟 AlterSend 並掃描此程式碼",
     "copiedToast": "已複製到剪貼簿",
@@ -78,9 +78,9 @@
     "linkLimitBody": "此傳輸大小為 {{size}}。取得 Pro 即可透過連結分享，或將代碼傳給已安裝 App 的人。"
   },
   "errors": {
-    "folderUnsupported": "尚不支持文件夹。请仅选择文件。",
-    "failedPickFiles": "选取文件失败",
-    "failedPickPhotos": "无法选择照片"
+    "folderUnsupported": "尚不支援資料夾。請僅選擇檔案。",
+    "failedPickFiles": "選取檔案失敗",
+    "failedPickPhotos": "無法選擇照片"
   },
   "hints": {
     "keepOpen": "關閉應用程式會取消傳輸。",
@@ -119,7 +119,7 @@
   },
   "files": {
     "addedFiles": "已新增的檔案",
-    "removeLabel": "删除{{name}}",
+    "removeLabel": "移除 {{name}}",
     "addedText": "已新增文字",
     "tooMany": "檔案太多，無法傳送。請先壓縮成一個壓縮檔。"
   }
