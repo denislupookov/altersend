@@ -26,7 +26,7 @@ export function SendBackModal({ open, onClose }: SendBackModalProps) {
           <BrandMark size='lg' />
         </div>
 
-        <p className='m-0 mt-4 text-[18px] font-semibold text-text-primary'>
+        <p className='m-0 mt-4 text-[18px] font-title text-text-primary'>
           {t('web:sendBack.title')}
         </p>
         <p className='m-0 mt-2 text-[14px] leading-relaxed text-text-muted'>

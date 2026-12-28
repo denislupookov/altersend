@@ -1,33 +1,45 @@
+import { PLAN_NAME, type SubscriptionBilling } from './billing'
 import type { TranslateFn } from './plans'
 
-export type FormatDateFn = (value: string) => string
-
-export interface SubscriptionSummaryInput {
+export interface SubscriptionPeriod {
   cancelling: boolean
   endsAt: string | null
   validUntil: string | null
-  canOpen: boolean
 }
 
-function periodLabel(
-  { cancelling, endsAt, validUntil }: SubscriptionSummaryInput,
-  t: TranslateFn,
-  formatDate: FormatDateFn
-): string | null {
-  if (cancelling && endsAt) return t('settings:account.endsOn', { date: formatDate(endsAt) })
-  if (validUntil) return t('settings:account.untilDate', { date: formatDate(validUntil) })
-  return null
+function formatPeriodDay(value: string, language: string, now: Date): string {
+  const date = new Date(value)
+  const isThisYear = date.getFullYear() === now.getFullYear()
+  return date.toLocaleDateString(language, {
+    month: 'short',
+    day: 'numeric',
+    year: isThisYear ? undefined : 'numeric'
+  })
 }
 
-export function subscriptionSummary(
-  input: SubscriptionSummaryInput,
+export function subscriptionPeriod(
+  { cancelling, endsAt, validUntil }: SubscriptionPeriod,
   t: TranslateFn,
-  formatDate: FormatDateFn
-): string | null {
-  const parts = [
-    periodLabel(input, t, formatDate),
-    input.canOpen ? t('settings:account.manageSubscription') : null
-  ].filter((part): part is string => part !== null)
+  language: string,
+  now: Date = new Date()
+): string | undefined {
+  if (cancelling && endsAt) {
+    return t('settings:account.endsOn', { date: formatPeriodDay(endsAt, language, now) })
+  }
+  if (!validUntil) return undefined
+  return t('settings:account.runsUntil', { date: formatPeriodDay(validUntil, language, now) })
+}
 
-  return parts.length ? parts.join(' · ') : null
+export function upgradeNote(
+  { cancelling, endsAt, interval }: Omit<SubscriptionBilling, 'provider'>,
+  t: TranslateFn,
+  language: string,
+  now: Date = new Date()
+): string | null {
+  const plan = PLAN_NAME.max
+  if (cancelling && endsAt) {
+    const date = formatPeriodDay(endsAt, language, now)
+    return t('settings:account.upgradeAfterEnd', { current: PLAN_NAME.pro, plan, date })
+  }
+  return interval === 'year' ? t('settings:account.upgradeYearlyOnly', { plan }) : null
 }

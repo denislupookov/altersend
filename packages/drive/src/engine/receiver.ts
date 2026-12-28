@@ -203,7 +203,7 @@ export class ReceiverSession {
     this.settled = true
     this.silence.stop()
     try {
-      this.channel.send({ type: 'ack', transferId: this.transferId!, savedTo })
+      this.channel.send({ type: 'ack', transferId: this.transferId! })
     } catch {}
     this.settle.resolve(savedTo)
   }
@@ -221,7 +221,7 @@ export class ReceiverSession {
     this.silence.stop()
     if (notifyPeer && this.transferId !== null) {
       try {
-        this.channel.send({ type: 'cancel', transferId: this.transferId, reason: err.message })
+        this.channel.send({ type: 'cancel', transferId: this.transferId })
       } catch {}
     }
     try {

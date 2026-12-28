@@ -18,7 +18,7 @@ export const styles = css.create({
     margin: 0,
     fontFamily: fontTokens.fontFamilyDisplay,
     fontSize: 20,
-    fontWeight: tokens.fontWeightSemibold,
+    fontWeight: tokens.fontWeightTitle,
     color: tokens.colorTextPrimary,
     textAlign: 'center',
     lineHeight: tokens.lineHeightSnug

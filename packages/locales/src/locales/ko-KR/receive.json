@@ -40,6 +40,11 @@
       "description": "상대 기기에서 AlterSend가 열려 있는지 확인하세요. 최대 1분 정도 걸릴 수 있습니다.",
       "label": "찾는 중"
     },
+    "searchingFiles": {
+      "title": "파일을 찾는 중",
+      "description": "보통 몇 초면 완료됩니다.",
+      "label": "찾는 중"
+    },
     "reaching": {
       "title": "보낸 사람을 찾았습니다",
       "description": "상대 기기와 보안 연결을 설정하는 중…",
@@ -73,7 +78,7 @@
   },
   "form": {
     "codeLabel": "연결 코드",
-    "codePlaceholder": "코드 붙여넣기…",
+    "codePlaceholder": "코드 또는 링크 붙여넣기…",
     "orPasteCode": "또는 연결 코드 붙여넣기"
   },
   "actions": {
@@ -187,6 +192,11 @@
       "label": "릴레이 혼잡",
       "title": "연결하지 못했습니다",
       "description": "직접 연결에 실패했고 릴레이도 혼잡합니다. 두 기기 중 하나에서 다른 네트워크를 사용해 보세요."
+    },
+    "offline": {
+      "label": "오프라인",
+      "title": "오프라인 상태입니다",
+      "description": "인터넷 연결을 확인한 뒤 다시 시도하세요."
     }
   },
   "relayLimit": {
@@ -199,5 +209,11 @@
     "directVpn": "또는 두 기기 모두 VPN을 끄세요",
     "directFree": "직접 전송은 무료이며 용량 제한이 없습니다.",
     "directOwnRelay": "릴레이 설정에서 직접 운영하는 릴레이를 쓰거나 릴레이를 끌 수도 있습니다."
+  },
+  "link": {
+    "expiredLabel": "만료됨",
+    "expiredTitle": "이 파일은 더 이상 사용할 수 없습니다",
+    "goneTitle": "이 파일은 더 이상 온라인 상태가 아닙니다",
+    "askAgain": "보낸 사람에게 파일을 다시 보내 달라고 요청하세요."
   }
 }

@@ -92,6 +92,10 @@ export default defineConfig(async ({ mode }) => {
           replacement: resolve(__dirname, '../../packages/core/src/worklet/transfer/topic-auth.ts')
         },
         {
+          find: /^@altersend\/core\/seeded$/,
+          replacement: resolve(__dirname, '../../packages/core/src/worklet/seed/browser.ts')
+        },
+        {
           find: /^@altersend\/core$/,
           replacement: resolve(__dirname, 'src/stubs/altersend-core.ts')
         },

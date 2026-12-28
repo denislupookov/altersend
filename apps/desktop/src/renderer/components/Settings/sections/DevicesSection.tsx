@@ -101,7 +101,7 @@ export function DevicesSection() {
       {peers.length === 0 ? (
         <div className='flex h-full flex-col items-center justify-center px-6 py-8 text-center'>
           <img src={syncDevicesSvg} alt='' aria-hidden className='mb-6 w-[220px] opacity-90' />
-          <p className='m-0 text-[18px] font-bold text-text-primary'>
+          <p className='m-0 text-[18px] font-title text-text-primary'>
             {t('settings:pairing.noPairedDevices')}
           </p>
           <p className='m-0 mt-2 max-w-[320px] text-[14px] leading-relaxed text-text-muted'>
@@ -117,7 +117,7 @@ export function DevicesSection() {
                 key={peer.remoteDevicePubkey}
                 standalone
                 compact
-                icon={<Icon size={14} color={c.colorTextPrimary} />}
+                icon={<Icon size={18} color={c.colorTextSecondary} />}
                 label={peer.displayName}
                 trailing={
                   <Popover

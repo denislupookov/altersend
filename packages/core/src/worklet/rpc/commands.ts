@@ -20,7 +20,16 @@ export const API = {
     testCustomRelay: 18,
     checkNetwork: 19,
     pushRoutes: 20,
-    openPushInvite: 21
+    openPushInvite: 21,
+    seedTransfer: 22,
+    cancelSeed: 23,
+    removeSeed: 24,
+    canSeed: 25,
+    pauseSeed: 26,
+    resumeSeed: 27,
+    heldSeeds: 28,
+    seedAccount: 29,
+    seedPlanLimits: 30
   },
   channels: {
     event: 100,

@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   acceptInvite,
+  canLeaveSessionNow,
   clearSession,
-  getLeaveSessionMessage,
+  useLeaveCopy,
   useSimulatedLoading,
   useTransferStore,
   useWhatsNew,
-  type IncomingInvite
+  type IncomingInvite,
+  type TransferRole
 } from '@altersend/domain'
 import { useTranslation } from '@altersend/locales'
 import { bridgeApi, hasBridge } from './api/bridgeApi'
@@ -17,19 +19,21 @@ import {
   PairRequestBanner,
   ToastProvider,
   UpdateBanner,
-  WhatsNewModal
+  WhatsNewModal,
+  type TransferTab
 } from './components'
 import { isOnboardingCompleted, markOnboardingCompleted } from './lifecycle/onboardingStorage'
+import { LinkOnlineNotice } from './lifecycle/LinkOnlineNotice'
+import { subscribeOpenLinks } from './lifecycle/linksControl'
 import { useExternalFiles } from './lifecycle/useExternalFiles'
 import { useUpdateReady } from './lifecycle/useUpdateReady'
 import { whatsNewStorage } from './lifecycle/whatsNewStorage'
 import { BridgeUnavailablePage, LoadingPage, TransferPage } from './pages'
 
-type TransferTab = 'send' | 'receive'
+const SESSION_TAB: Record<TransferRole, TransferTab> = { sender: 'send', receiver: 'receive' }
 
 interface PendingTabSwitch {
   tab: TransferTab
-  message: string
   onSwitched?: () => void
 }
 
@@ -41,6 +45,9 @@ export default function App() {
   const [version] = useState(() => (hasBridge() ? bridgeApi.pkg().version : ''))
   const progress = useSimulatedLoading()
   const role = useTransferStore((s) => s.role)
+  const leave = useLeaveCopy(t)
+  const [linkToOpen, setLinkToOpen] = useState<string | null>(null)
+  const forgetLinkToOpen = useCallback(() => setLinkToOpen(null), [])
   const updateReady = useUpdateReady()
   const whatsNew = useWhatsNew({
     version,
@@ -49,17 +56,37 @@ export default function App() {
   })
   const externalFiles = useExternalFiles(() => setActiveTab('send'))
 
+  useEffect(
+    () =>
+      subscribeOpenLinks((topic) => {
+        setLinkToOpen(topic)
+        setActiveTab('links')
+      }),
+    []
+  )
+
+  const leaveSession = (tab: TransferTab, onLeft?: () => void): void => {
+    setActiveTab(tab)
+    clearSession()
+      .catch((error) => console.error('App: clearSession failed', error))
+      .then(() => onLeft?.())
+  }
+
   const switchTab = (next: TransferTab, onSwitched?: () => void): void => {
     if (next === activeTab) {
       onSwitched?.()
       return
     }
-    if (role !== null) {
-      setPendingSwitch({ tab: next, message: getLeaveSessionMessage(t, role), onSwitched })
+    if (role === null || next === 'links' || SESSION_TAB[role] === next) {
+      setActiveTab(next)
+      onSwitched?.()
       return
     }
-    setActiveTab(next)
-    onSwitched?.()
+    if (canLeaveSessionNow()) {
+      leaveSession(next, onSwitched)
+      return
+    }
+    setPendingSwitch({ tab: next, onSwitched })
   }
 
   const joinInvite = (invite: IncomingInvite): void => {
@@ -70,10 +97,7 @@ export default function App() {
     if (!pendingSwitch) return
     const { tab, onSwitched } = pendingSwitch
     setPendingSwitch(null)
-    setActiveTab(tab)
-    clearSession()
-      .catch((error) => console.error('App: clearSession failed', error))
-      .then(() => onSwitched?.())
+    leaveSession(tab, onSwitched)
   }
 
   if (progress < 100) {
@@ -86,7 +110,14 @@ export default function App() {
 
   return (
     <ToastProvider>
-      <TransferPage version={version} activeTab={activeTab} onTabChange={switchTab} />
+      <TransferPage
+        version={version}
+        activeTab={activeTab}
+        linkToOpen={linkToOpen}
+        onLinkOpened={forgetLinkToOpen}
+        onTabChange={switchTab}
+      />
+      <LinkOnlineNotice isShareOpen={activeTab === 'send'} />
       <PairRequestBanner />
       <InviteBanner
         onAccept={(invite) => switchTab('receive', () => joinInvite(invite))}
@@ -111,18 +142,18 @@ export default function App() {
       />
       <ConfirmDialog
         open={pendingSwitch !== null}
-        title={t('common:actions.endSession')}
-        message={pendingSwitch?.message}
-        confirmLabel={t('common:actions.continue')}
+        title={leave.title}
+        message={leave.message}
+        confirmLabel={leave.confirm}
         cancelLabel={t('common:actions.cancel')}
         onConfirm={confirmSwitchTab}
         onCancel={() => setPendingSwitch(null)}
       />
       <ConfirmDialog
         open={externalFiles.pending}
-        title={t('common:actions.endSession')}
-        message={getLeaveSessionMessage(t, role)}
-        confirmLabel={t('common:actions.continue')}
+        title={leave.title}
+        message={leave.message}
+        confirmLabel={leave.confirm}
         cancelLabel={t('common:actions.cancel')}
         onConfirm={externalFiles.confirm}
         onCancel={externalFiles.cancel}

@@ -49,6 +49,7 @@ export default function ReceiveIncomingScreen() {
   const actions = useReceiveActions(downloads)
   const connectionType = useTransferStore((s) => s.connectionType)
   const errorCode = useTransferStore((s) => s.errorCode)
+  const isOnlineLink = useTransferStore((s) => s.onlineUntil !== null)
   const isPro = useSubscriptionStore((s) => s.active)
   const allowance = useReceiveRelayAllowance(downloads)
   const toast = useToast()
@@ -126,12 +127,12 @@ export default function ReceiveIncomingScreen() {
 
   const endSessionButton = (
     <Button onClick={handleEndSession} size='lg' variant='secondary' width='full'>
-      {t('common:actions.endSession')}
+      {t(isOnlineLink ? 'common:actions.cancel' : 'common:actions.endSession')}
     </Button>
   )
 
   const isRelay = connectionType === 'relay'
-  const badge = isRelay ? (
+  const connectedBadge = isRelay ? (
     <Pressable
       accessibilityRole='button'
       accessibilityLabel={t('common:status.connectedViaRelay')}
@@ -236,7 +237,7 @@ export default function ReceiveIncomingScreen() {
       <Layout
         title={title}
         description={description}
-        badge={badge}
+        badge={isOnlineLink ? undefined : connectedBadge}
         hasNativeHeader
         footer={
           <View style={styles.footerStack}>

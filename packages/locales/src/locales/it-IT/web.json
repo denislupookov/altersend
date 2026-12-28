@@ -56,11 +56,13 @@
     "waitingBody": "La connessione è caduta. Appena riapre il trasferimento, puoi riprendere da dove eri.",
     "alreadySaved": "{{completed}} di {{total}} file già salvati",
     "tryNow": "Riprova ora",
-    "anotherCode": "Altro codice"
+    "anotherCode": "Altro codice",
+    "onlineTitle": "Connessione persa",
+    "onlineBody": "Controlla la connessione a Internet e riprendi da dove eri."
   },
   "sendBack": {
     "title": "Vuoi inviare file a tua volta?",
-    "description": "Scarica l’app AlterSend per inviare file di qualsiasi dimensione: crittografia end-to-end, nessun account.",
+    "description": "Scarica l’app AlterSend per inviare file direttamente a chiunque: crittografia end-to-end, nessun account.",
     "maybeLater": "Forse più tardi"
   },
   "tooLarge": {

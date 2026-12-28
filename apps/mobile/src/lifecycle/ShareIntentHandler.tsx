@@ -2,18 +2,13 @@ import { useCallback, useEffect } from 'react'
 import { router } from 'expo-router'
 import { useShareIntent } from 'expo-share-intent'
 import { useTranslation } from '@altersend/locales'
-import {
-  getLeaveSessionMessage,
-  toSelectedFiles,
-  useExternalFileHandoff,
-  useTransferStore
-} from '@altersend/domain'
+import { toSelectedFiles, useExternalFileHandoff, useLeaveCopy } from '@altersend/domain'
 import { ConfirmDialog } from '@/src/components'
 
 export function ShareIntentHandler() {
   const { t } = useTranslation(['common'])
   const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent()
-  const role = useTransferStore((s) => s.role)
+  const copy = useLeaveCopy(t)
 
   const openSend = useCallback(() => {
     if (router.canDismiss()) router.dismissAll()
@@ -40,9 +35,9 @@ export function ShareIntentHandler() {
   return (
     <ConfirmDialog
       open={pending}
-      title={t('common:actions.endSession')}
-      message={getLeaveSessionMessage(t, role)}
-      confirmLabel={t('common:actions.continue')}
+      title={copy.title}
+      message={copy.message}
+      confirmLabel={copy.confirm}
       cancelLabel={t('common:actions.cancel')}
       onConfirm={confirm}
       onCancel={cancel}

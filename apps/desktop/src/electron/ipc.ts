@@ -56,7 +56,11 @@ async function pickFolder(evt: Electron.IpcMainInvokeEvent): Promise<string | nu
   return folder
 }
 
-export function registerIpcHandlers(runtime: DesktopRuntime, systemTray: SystemTrayController) {
+export function registerIpcHandlers(
+  runtime: DesktopRuntime,
+  systemTray: SystemTrayController,
+  revealWindow: () => void
+) {
   ipcMain.on('pkg', (evt) => {
     evt.returnValue = runtime.metadata.pkg
   })
@@ -198,6 +202,8 @@ export function registerIpcHandlers(runtime: DesktopRuntime, systemTray: SystemT
     if (folder) await setDownloadFolder(folder)
     return folder
   })
+
+  ipcMain.handle('app:revealWindow', () => revealWindow())
 
   ipcMain.handle('app:restart', () => {
     runtime.restartApp()

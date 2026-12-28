@@ -31,7 +31,8 @@
     "add": "添加",
     "showMore": "显示更多",
     "showLess": "收起",
-    "learnMore": "了解更多"
+    "learnMore": "了解更多",
+    "delete": "删除"
   },
   "labels": {
     "settings": "设置",
@@ -87,6 +88,11 @@
       "feedback": "不满意？发送反馈"
     },
     "releases": {
+      "v2_2_0": {
+        "title": "现在，关闭 AlterSend 后文件也能保持在线",
+        "description": "分享时开启即可。文件最长可供下载 7 天。",
+        "descriptionFree": "分享时开启即可。文件最长可供下载 7 天。此功能包含在 Pro 中。"
+      },
       "v2_1_0": {
         "support": {
           "title": "帮 AlterSend 活下去",
@@ -137,7 +143,9 @@
   },
   "confirm": {
     "leaveShareSession": "离开将结束您的活跃共享会话。继续？",
-    "leaveReceiveSession": "离开将结束您的活动接收会话。继续？"
+    "leaveReceiveSession": "离开将结束您的活动接收会话。继续？",
+    "leaveUploadTitle": "结束会话？",
+    "leaveUpload": "您的文件会在“共享”中继续上传。完成后，代码和链接将恢复可用。"
   },
   "units": {
     "chars_one": "{{count}} 个字符",
@@ -150,6 +158,18 @@
     "durationMinutesSeconds": "{{minutes}}分{{seconds}}秒",
     "durationHours": "{{hours}}小时",
     "durationHoursMinutes": "{{hours}}小时{{minutes}}分"
+  },
+  "ago": {
+    "now": "刚刚",
+    "minutes": "{{count}} 分钟前",
+    "hours_one": "{{count}} 小时前",
+    "hours_other": "{{count}} 小时前",
+    "days_one": "{{count}} 天前",
+    "days_other": "{{count}} 天前",
+    "months_one": "{{count}} 个月前",
+    "months_other": "{{count}} 个月前",
+    "years_one": "{{count}} 年前",
+    "years_other": "{{count}} 年前"
   },
   "backgroundTransfer": {
     "channelName": "文件传输",
@@ -164,7 +184,9 @@
     "devicesReceived_other": "{{count}} 台设备已接收 · 等待中",
     "sentTo": "文件已发送至 {{device}}",
     "someDevice": "某台设备",
-    "received": "文件已接收"
+    "received": "文件已接收",
+    "keepingOnline": "正在让您的文件上线",
+    "finishLink": "打开 AlterSend 以完成上传"
   },
   "pushInvite": {
     "channel": "传入的文件",

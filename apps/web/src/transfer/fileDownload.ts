@@ -1,4 +1,4 @@
-import { ReceiverSession } from '@altersend/drive'
+import { ReceiverSession, type ChunkWriter } from '@altersend/drive'
 import { createSink, type WebSink } from './storage'
 import type { FileOffer, PeerProtocol } from './peerProtocol'
 import type { DownloadHandlers } from './types'
@@ -7,6 +7,10 @@ export interface FileTransfer {
   sink: WebSink
   receiver?: { cancel: (reason?: string) => void }
   paused: boolean
+}
+
+export interface SeededSource {
+  openWriter: (offer: FileOffer, sink: ChunkWriter) => Promise<ChunkWriter>
 }
 
 const fileRef = (offer: FileOffer) => ({
@@ -20,11 +24,16 @@ export async function downloadOffer(
   transfers: Map<string, FileTransfer>,
   offer: FileOffer,
   handlers: DownloadHandlers,
-  toOpfs: boolean
+  toOpfs: boolean,
+  seeded: SeededSource | null = null
 ): Promise<void> {
   const state: FileTransfer = {
     sink: await createSink({ id: offer.id, name: offer.name }, toOpfs),
     paused: false
+  }
+  const writer = seeded ? await seeded.openWriter(offer, state.sink) : state.sink
+  const report = (message: { type: string; [key: string]: unknown }) => {
+    if (!seeded) proto.sendControl({ ...message, ...fileRef(offer) })
   }
 
   return new Promise<void>((resolve, reject) => {
@@ -32,27 +41,18 @@ export async function downloadOffer(
 
     const channel = proto.driveSession(offer.id)
 
-    const receiver = new ReceiverSession(state.sink, channel, {
+    const receiver = new ReceiverSession(writer, channel, {
       transferId: offer.id,
       expectedSize: offer.size,
       onProgress: (received, total) => {
         handlers.onProgress?.(received, total)
-        proto.sendControl({
-          type: 'download-progress',
-          ...fileRef(offer),
-          bytesTransferred: received,
-          totalBytes: total
-        })
+        report({ type: 'download-progress', bytesTransferred: received, totalBytes: total })
       }
     })
     state.receiver = receiver
 
-    proto.sendControl({
-      type: 'download-request',
-      ...fileRef(offer),
-      path: offer.name,
-      totalBytes: offer.size
-    })
+    if (seeded) proto.sendControl({ type: 'seeded-fetch', blobId: offer.id })
+    report({ type: 'download-request', path: offer.name, totalBytes: offer.size })
 
     receiver
       .receive()
@@ -60,7 +60,7 @@ export async function downloadOffer(
         let file: File | null = null
         if (toOpfs) file = await state.sink.getFile(offer.name)
         else await state.sink.save(offer.name)
-        proto.sendControl({ type: 'download-complete', ...fileRef(offer), savedTo: offer.name })
+        report({ type: 'download-complete', savedTo: offer.name })
         handlers.onDone?.(offer.name, offer.size, file)
         transfers.delete(offer.id)
         channel.close()
@@ -73,7 +73,7 @@ export async function downloadOffer(
           resolve()
           return
         }
-        proto.sendControl({ type: 'download-failed', ...fileRef(offer), message: err.message })
+        report({ type: 'download-failed', message: err.message })
         handlers.onError?.(err.message)
         reject(err)
       })

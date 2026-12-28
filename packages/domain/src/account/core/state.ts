@@ -1,6 +1,13 @@
-import type { BillingPlan, PaymentProvider } from './billing'
+import type { BillingPlan, PaymentProvider, PlanTier } from './billing'
 
-export type AccountPhase = 'paywall' | 'entering' | 'waiting' | 'approval' | 'success' | 'active'
+export type AccountPhase =
+  | 'paywall'
+  | 'entering'
+  | 'waiting'
+  | 'approval'
+  | 'success'
+  | 'active'
+  | 'ended'
 
 export type AccountError =
   | 'failed'
@@ -11,6 +18,7 @@ export type AccountError =
   | 'nothingToRestore'
   | 'restoreNotMoved'
   | 'expiredCode'
+  | 'awaitingApproval'
 
 const ERROR_KEY: Record<AccountError, string> = {
   failed: 'settings:account.failed',
@@ -20,7 +28,8 @@ const ERROR_KEY: Record<AccountError, string> = {
   timedOut: 'settings:account.timedOut',
   nothingToRestore: 'settings:account.nothingToRestore',
   restoreNotMoved: 'settings:account.restoreNotMoved',
-  expiredCode: 'settings:account.expiredCode'
+  expiredCode: 'settings:account.expiredCode',
+  awaitingApproval: 'settings:account.approvalTitle'
 }
 
 export function accountErrorKey(error: AccountError | null): string | null {
@@ -31,6 +40,7 @@ export interface AccountState {
   code: string
   validUntil: string | null
   provider?: PaymentProvider | null
+  tier?: PlanTier
 }
 
 export interface AccountSession {
@@ -39,6 +49,7 @@ export interface AccountSession {
   busy: boolean
   error: AccountError | null
   entry: string
+  tier: PlanTier
   plan: BillingPlan
   rotated: boolean
 }
@@ -46,6 +57,7 @@ export interface AccountSession {
 export type AccountAction =
   | { type: 'entryChanged'; entry: string }
   | { type: 'planChosen'; plan: BillingPlan }
+  | { type: 'tierChosen'; tier: PlanTier }
   | { type: 'started' }
   | { type: 'settled' }
   | { type: 'failed'; error: AccountError }
@@ -56,6 +68,8 @@ export type AccountAction =
   | { type: 'awaitingApproval'; account: AccountState }
   | { type: 'purchased'; account: AccountState; rotated?: boolean }
   | { type: 'activated'; account: AccountState }
+  | { type: 'ended'; account: AccountState }
+  | { type: 'subscriptionSynced'; active: boolean; hasEnded: boolean; tier: PlanTier }
   | { type: 'acknowledged' }
   | { type: 'forgotten' }
 
@@ -65,8 +79,19 @@ export const initialAccountSession: AccountSession = {
   busy: false,
   error: null,
   entry: '',
+  tier: 'pro',
   plan: 'monthly',
   rotated: false
+}
+
+function followSubscription(
+  state: AccountSession,
+  { active, hasEnded, tier }: Extract<AccountAction, { type: 'subscriptionSynced' }>
+): AccountSession {
+  if (!state.account) return state
+  if (state.phase === 'active' && hasEnded) return { ...state, phase: 'ended' }
+  if (!active || (state.phase !== 'active' && state.phase !== 'ended')) return state
+  return { ...state, phase: 'active', account: { ...state.account, tier } }
 }
 
 export function accountReducer(state: AccountSession, action: AccountAction): AccountSession {
@@ -75,6 +100,8 @@ export function accountReducer(state: AccountSession, action: AccountAction): Ac
       return { ...state, entry: action.entry, error: null }
     case 'planChosen':
       return { ...state, plan: action.plan }
+    case 'tierChosen':
+      return { ...state, tier: action.tier }
     case 'started':
       return { ...state, busy: true, error: null }
     case 'settled':
@@ -101,9 +128,13 @@ export function accountReducer(state: AccountSession, action: AccountAction): Ac
       }
     case 'activated':
       return { ...state, phase: 'active', account: action.account, entry: '', error: null }
+    case 'ended':
+      return { ...state, phase: 'ended', account: action.account, error: null }
+    case 'subscriptionSynced':
+      return followSubscription(state, action)
     case 'acknowledged':
       return { ...state, phase: 'active' }
     case 'forgotten':
-      return { ...initialAccountSession, plan: state.plan }
+      return { ...initialAccountSession, plan: state.plan, tier: state.tier }
   }
 }

@@ -14,8 +14,8 @@ const runtime = createAccountRuntime({
   baseUrl: (import.meta.env.VITE_PRO_API_URL as string | undefined) || accountApiUrl,
   storage: accountStorage,
   openUrl: (url) => bridgeApi.openExternalUrl(url),
-  applyToken: async (proToken) => {
-    await bridgeApi.worker.setRelayConfig({ enabled: isRelayEnabled(), proToken })
+  applyTokens: async (tokens) => {
+    await bridgeApi.worker.setRelayConfig({ enabled: isRelayEnabled(), ...tokens })
   }
 })
 

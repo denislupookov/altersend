@@ -10,22 +10,29 @@ import {
   type AccountPhase,
   type AccountState,
   type BillingPlan,
-  type PaymentProvider,
-  type PlanPrices
+  type PlanPrices,
+  type PlanTier,
+  type SubscriptionBilling,
+  type TierPrices
 } from '../core'
 import type { AccountStorage, PurchaseAdapter } from '../ports'
 import { classifyAccountError, type AccountClient, type AccountStatus } from '../transport'
+import { accountFrom } from './accountFrom'
 import {
   abandon,
+  applyNewPlan,
   assertHttpsUrl,
   buyFromStore,
   buyWithCard,
+  changeTier,
+  leavePurchase,
   reserveCode,
   restoreFromStore,
   type PurchaseContext,
-  type ReservedCode
+  type ReservedCode,
+  type TierChange
 } from './purchaseFlow'
-import { isSubscriptionActive, useSubscriptionStore } from './store'
+import { isSubscriptionActive, setSubscriptionBilling, useSubscriptionStore } from './store'
 import { useEntitlementPoll } from './useEntitlementPoll'
 import { usePlanPrices } from './usePlanPrices'
 import { useStoreAvailability } from './useStoreAvailability'
@@ -42,29 +49,13 @@ interface AccountStoreActions {
   restore(): Promise<boolean>
 }
 
-interface AccountSubscriptionActions {
+interface AccountSubscriptionActions extends Omit<SubscriptionBilling, 'provider'> {
   logOut(): void
   manage(): void
   cancel(): void
   managedByStore: boolean
-  cancelling: boolean
-  endsAt: string | null
   canManage: boolean
   canCancel: boolean
-}
-
-interface BillingState {
-  provider: PaymentProvider | null
-  cancelling: boolean
-  endsAt: string | null
-  loaded: boolean
-}
-
-const initialBilling: BillingState = {
-  provider: null,
-  cancelling: false,
-  endsAt: null,
-  loaded: false
 }
 
 export interface AccountModel {
@@ -76,13 +67,20 @@ export interface AccountModel {
   codeReady: boolean
   rotated: boolean
   storeUnavailable: boolean
+  tier: PlanTier
+  currentTier: PlanTier | null
+  canUpgrade: boolean
+  canUpgradeNow: boolean
+  isYearlyOnly: boolean
   plan: BillingPlan
+  offers: TierPrices
   prices: PlanPrices
   store?: AccountStoreActions
   subscription: AccountSubscriptionActions
   clearError(): void
   setEntry(input: string): void
   choosePlan(plan: BillingPlan): void
+  chooseTier(tier: PlanTier): void
   prepareStore(): void
   showEntry(): void
   showPaywall(): void
@@ -100,17 +98,26 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
   const [session, dispatch] = useReducer(accountReducer, initialAccountSession)
   const [storeRequested, setStoreRequested] = useState(false)
   const storeUnavailable = useStoreAvailability(storeRequested ? purchases : undefined)
-  const prices = usePlanPrices(client, purchases, storeRequested)
+  const offers = usePlanPrices(client, purchases, storeRequested)
   const inFlight = useRef(false)
   const pending = useRef<ReservedCode | null>(null)
+  const tierChange = useRef<TierChange | null>(null)
 
   const creditPurchase = useCallback(
     async (code: string, status: AccountStatus) => {
+      const account = accountFrom(code, status)
+      const change = tierChange.current
       pending.current = null
-      dispatch({
-        type: 'purchased',
-        account: { code, validUntil: status.validUntil ?? null, provider: status.provider }
-      })
+
+      if (change) {
+        await applyNewPlan(syncToken)
+        if (tierChange.current !== change) return
+        tierChange.current = null
+        dispatch({ type: 'activated', account })
+        return
+      }
+
+      dispatch({ type: 'purchased', account })
       await syncToken()
     },
     [syncToken]
@@ -145,8 +152,10 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
 
   const forget = useCallback(async () => {
     pending.current = null
+    tierChange.current = null
     stopPolling()
     await storage.clear()
+    setSubscriptionBilling()
     dispatch({ type: 'forgotten' })
 
     await syncToken()
@@ -176,16 +185,20 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
         if (cancelled) return
 
         if (!status.exists) {
-          await storage.clear()
-          dispatch({ type: 'forgotten' })
+          await forget()
           return
         }
 
         if (status.active) {
           dispatch({
             type: 'activated',
-            account: { code, validUntil: status.validUntil ?? null, provider: status.provider }
+            account: accountFrom(code, status)
           })
+          return
+        }
+
+        if (isSubscriptionActive() || useSubscriptionStore.getState().hasEnded) {
+          dispatch({ type: 'ended', account: { code, validUntil: null } })
           return
         }
 
@@ -196,25 +209,53 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
     return () => {
       cancelled = true
     }
-  }, [client, storage])
+  }, [client, forget, storage])
 
   const subscriptionActive = useSubscriptionStore((state) => state.active)
+  const subscriptionEnded = useSubscriptionStore((state) => state.hasEnded)
+  const tokenAppliedAt = useSubscriptionStore((state) => state.tokenAppliedAt)
 
   useEffect(() => {
-    if (!subscriptionActive || session.phase !== 'paywall' || session.account) return
+    if (tokenAppliedAt === null) return
+    const { active, hasEnded, tier: syncedTier } = useSubscriptionStore.getState()
+    dispatch({ type: 'subscriptionSynced', active, hasEnded, tier: syncedTier })
+  }, [tokenAppliedAt])
+
+  useEffect(() => {
+    if (session.phase !== 'paywall' || session.account) return
+    if (!subscriptionActive && !subscriptionEnded) return
 
     let cancelled = false
     storage
       .read()
       .then((code) => {
-        if (code && !cancelled) dispatch({ type: 'activated', account: { code, validUntil: null } })
+        if (!code || cancelled) return
+        const type = subscriptionActive ? 'activated' : 'ended'
+        dispatch({ type, account: { code, validUntil: null } })
       })
       .catch((err) => warn('cached entitlement lookup failed', err))
 
     return () => {
       cancelled = true
     }
-  }, [session.account, session.phase, storage, subscriptionActive])
+  }, [session.account, session.phase, storage, subscriptionActive, subscriptionEnded])
+
+  const [isBillingLoaded, setIsBillingLoaded] = useState(false)
+  const billing = useSubscriptionStore((state) => state.billing)
+  const savedTier = useSubscriptionStore((state) => state.tier)
+  const accountProvider = isBillingLoaded ? null : session.account?.provider
+  const provider = accountProvider ?? billing.provider
+  const managedByStore = provider === 'revenuecat'
+  const isMember = session.phase === 'active' || (session.phase === 'paywall' && subscriptionActive)
+  const currentTier = isMember ? (session.account?.tier ?? savedTier) : null
+  const paysHere = purchases ? managedByStore : provider === 'stripe'
+  const hasBiggest = currentTier === 'max' || savedTier === 'max'
+  const canUpgrade = isMember && !hasBiggest && Boolean(offers.max) && paysHere
+  const canUpgradeNow = canUpgrade && !billing.cancelling
+  const isYearlyOnly = canUpgrade && billing.interval === 'year'
+  const plan = isYearlyOnly ? 'yearly' : session.plan
+  const chosenTier = offers.max ? session.tier : 'pro'
+  const tier = canUpgrade ? 'max' : chosenTier
 
   const context = useMemo<PurchaseContext>(
     () => ({
@@ -230,8 +271,48 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
     [client, discard, openUrl, pollUntilActive, purchases, storage, syncToken]
   )
 
+  const activeCode = session.phase === 'active' ? session.account?.code : undefined
+  const latestCode = useRef(activeCode)
+  latestCode.current = activeCode
+
+  const readBilling = useCallback(async () => {
+    setIsBillingLoaded(false)
+
+    if (!activeCode) return
+
+    const state = await client.subscription(activeCode).catch((err) => {
+      warn('subscription lookup failed', err)
+      return null
+    })
+
+    if (activeCode !== latestCode.current) return
+
+    if (state) setSubscriptionBilling(state)
+    setIsBillingLoaded(state !== null)
+  }, [activeCode, client])
+
+  useEffect(() => {
+    readBilling()
+  }, [readBilling])
+
   const startUpgrade = useCallback(() => {
-    if (storeUnavailable) return
+    if (storeUnavailable || (currentTier && !canUpgradeNow)) return
+
+    const choice = { tier, plan }
+    if (canUpgrade) {
+      const account = session.account
+      if (!account) return
+      run(async () => {
+        const outcome = await changeTier(context, account, choice, 'pro').catch(async (err) => {
+          await readBilling()
+          throw err
+        })
+        if (outcome === 'awaitingPayment') tierChange.current = { account, tier }
+        if (outcome === 'awaitingApproval') dispatch({ type: 'failed', error: 'awaitingApproval' })
+        return outcome === 'upgraded'
+      })
+      return
+    }
 
     run(async () => {
       const reserved = await reserveCode(context)
@@ -239,14 +320,25 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
 
       try {
         return context.purchases
-          ? await buyFromStore(context, reserved, session.plan)
-          : await buyWithCard(context, reserved, session.plan)
+          ? await buyFromStore(context, reserved, choice)
+          : await buyWithCard(context, reserved, choice)
       } catch (err) {
         await abandon(context, reserved)
         throw err
       }
     })
-  }, [context, run, session.plan, storeUnavailable])
+  }, [
+    canUpgrade,
+    canUpgradeNow,
+    context,
+    currentTier,
+    plan,
+    readBilling,
+    run,
+    session.account,
+    storeUnavailable,
+    tier
+  ])
 
   const restore = useCallback(() => {
     return run(async () => {
@@ -275,22 +367,22 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
     if (!session.account) return
 
     dispatch({ type: 'upgrading', account: session.account })
-    pollUntilActive(session.account.code)
+    pollUntilActive(session.account.code, tierChange.current?.tier)
   }, [pollUntilActive, session.account])
 
   const cancelUpgrade = useCallback(() => {
     const reserved = pending.current
+    const change = tierChange.current
     run(async () => {
       stopPolling()
       pending.current = null
+      tierChange.current = null
 
-      if (reserved?.fresh) await abandon(context, reserved)
-      else if (!reserved) await forget()
-      else dispatch({ type: 'showPaywall' })
+      await leavePurchase(context, reserved, change)
 
       return true
     })
-  }, [context, forget, run, stopPolling])
+  }, [context, run, stopPolling])
 
   const activate = useCallback(
     () =>
@@ -315,7 +407,7 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
         await storage.write(code)
         dispatch({
           type: 'activated',
-          account: { code, validUntil: status.validUntil ?? null, provider: status.provider }
+          account: accountFrom(code, status)
         })
         await syncToken()
 
@@ -323,39 +415,6 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
       }),
     [client, run, session.entry, storage, syncToken]
   )
-
-  const [billing, setBilling] = useState<BillingState>(initialBilling)
-
-  const activeCode = session.phase === 'active' ? session.account?.code : undefined
-  const latestCode = useRef(activeCode)
-  latestCode.current = activeCode
-
-  const readBilling = useCallback(async () => {
-    setBilling(initialBilling)
-
-    if (!activeCode) return
-
-    const state = await client.subscription(activeCode).catch((err) => {
-      warn('subscription lookup failed', err)
-      return null
-    })
-
-    if (activeCode !== latestCode.current) return
-
-    setBilling({
-      provider: state?.provider ?? null,
-      cancelling: state?.cancelling ?? false,
-      endsAt: state?.endsAt ?? null,
-      loaded: state !== null
-    })
-  }, [activeCode, client])
-
-  const provider = billing.loaded ? billing.provider : (session.account?.provider ?? null)
-  const managedByStore = provider === 'revenuecat'
-
-  useEffect(() => {
-    readBilling()
-  }, [readBilling])
 
   const manage = useCallback(() => {
     run(async () => {
@@ -396,14 +455,16 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
       managedByStore,
       cancelling: billing.cancelling,
       endsAt: billing.endsAt,
+      interval: billing.interval,
       canManage: managedByStore && Boolean(purchases),
-      canCancel: provider === 'stripe' && billing.loaded && !billing.cancelling
+      canCancel: provider === 'stripe' && isBillingLoaded && !billing.cancelling
     }),
     [
       billing.cancelling,
       billing.endsAt,
-      billing.loaded,
+      billing.interval,
       cancel,
+      isBillingLoaded,
       logOut,
       manage,
       managedByStore,
@@ -418,6 +479,10 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
   )
 
   const choosePlan = useCallback((plan: BillingPlan) => dispatch({ type: 'planChosen', plan }), [])
+  const chooseTier = useCallback(
+    (chosen: PlanTier) => dispatch({ type: 'tierChosen', tier: chosen }),
+    []
+  )
   const clearError = useCallback(() => dispatch({ type: 'errorCleared' }), [])
   const showEntry = useCallback(() => dispatch({ type: 'showEntry' }), [])
   const showPaywall = useCallback(() => dispatch({ type: 'showPaywall' }), [])
@@ -434,13 +499,20 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
       codeReady: isAccountCodeReady(session.entry),
       rotated: session.rotated,
       storeUnavailable,
-      plan: session.plan,
-      prices,
+      tier,
+      currentTier,
+      canUpgrade,
+      canUpgradeNow,
+      isYearlyOnly,
+      plan,
+      offers,
+      prices: offers[tier] ?? {},
       store,
       subscription,
       clearError,
       setEntry,
       choosePlan,
+      chooseTier,
       prepareStore,
       showEntry,
       showPaywall,
@@ -453,11 +525,17 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
     [
       acknowledge,
       activate,
+      canUpgrade,
+      canUpgradeNow,
       cancelUpgrade,
       choosePlan,
+      chooseTier,
       clearError,
+      currentTier,
+      isYearlyOnly,
+      offers,
+      plan,
       prepareStore,
-      prices,
       retryUpgrade,
       session,
       setEntry,
@@ -466,7 +544,8 @@ export function useAccount(adapter: AccountAdapter): AccountModel {
       startUpgrade,
       store,
       storeUnavailable,
-      subscription
+      subscription,
+      tier
     ]
   )
 }

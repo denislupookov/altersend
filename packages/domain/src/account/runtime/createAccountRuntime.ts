@@ -1,13 +1,13 @@
 import type { AccountStorage, PurchaseAdapter } from '../ports'
 import { createAccountClient } from '../transport'
-import { createTokenSync } from './tokenSync'
+import { createTokenSync, type AccountTokens } from './tokenSync'
 import type { AccountAdapter } from './useAccount'
 
 export interface AccountRuntimeOptions {
   baseUrl: string
   storage: AccountStorage
   openUrl(url: string): Promise<void>
-  applyToken(token: string | null): Promise<void>
+  applyTokens(tokens: AccountTokens): Promise<void>
   purchases?: PurchaseAdapter
 }
 
@@ -23,14 +23,14 @@ export function createAccountRuntime({
   baseUrl,
   storage,
   openUrl,
-  applyToken,
+  applyTokens,
   purchases
 }: AccountRuntimeOptions): AccountRuntime {
   const client = createAccountClient(baseUrl)
   const tokenSync = createTokenSync({
     client,
     readCode: storage.read,
-    applyToken,
+    applyTokens,
     readCachedToken: storage.readToken?.bind(storage),
     cacheToken: storage.writeToken?.bind(storage)
   })

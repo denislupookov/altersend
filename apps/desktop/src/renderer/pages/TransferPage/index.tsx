@@ -1,17 +1,23 @@
 import { useState } from 'react'
-import { Settings, Sidebar, type TransferTab } from '../../components'
+import { PaywallWindow, Settings, Sidebar, type TransferTab } from '../../components'
 import { isSidebarCollapsed, setSidebarCollapsed } from '../../lifecycle/sidebarStorage'
-import { ReceivePage, SendPage } from '..'
+import { LinksPage, ReceivePage, SendPage } from '..'
+
+interface TransferPageProps {
+  version: string
+  activeTab: TransferTab
+  linkToOpen: string | null
+  onLinkOpened: () => void
+  onTabChange: (tab: TransferTab) => void
+}
 
 export default function TransferPage({
   version,
   activeTab,
+  linkToOpen,
+  onLinkOpened,
   onTabChange
-}: {
-  version: string
-  activeTab: TransferTab
-  onTabChange: (tab: TransferTab) => void
-}) {
+}: TransferPageProps) {
   const [collapsed, setCollapsed] = useState(() => isSidebarCollapsed())
 
   const toggleCollapsed = () => {
@@ -36,12 +42,21 @@ export default function TransferPage({
 
         <section className='flex min-h-0 flex-1 flex-col px-10 pb-[30px] pt-2 max-[820px]:px-6'>
           <div className='mx-auto flex min-h-0 w-full max-w-[920px] flex-1 flex-col'>
-            {activeTab === 'send' ? <SendPage /> : <ReceivePage />}
+            {activeTab === 'send' && <SendPage />}
+            {activeTab === 'receive' && <ReceivePage />}
+            {activeTab === 'links' && (
+              <LinksPage
+                openTopic={linkToOpen}
+                onOpened={onLinkOpened}
+                onShare={() => onTabChange('send')}
+              />
+            )}
           </div>
         </section>
       </main>
 
       <Settings version={version} />
+      <PaywallWindow />
     </div>
   )
 }

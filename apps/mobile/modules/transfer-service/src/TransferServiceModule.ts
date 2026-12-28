@@ -9,6 +9,8 @@ export interface TransferNotificationContent {
   progress: number
 }
 
+type TransferServiceEvent = 'onStopped' | 'onRefused' | 'onLinkNotificationOpened'
+
 interface TransferServiceNativeModule {
   start(content: TransferNotificationContent, channelName: string): Promise<void>
   update(content: TransferNotificationContent): Promise<void>
@@ -21,8 +23,11 @@ interface TransferServiceNativeModule {
     url: string,
     channelName: string
   ): Promise<void>
+  showLinkNotification(title: string, body: string, url: string, channelName: string): Promise<void>
+  requestLinkNotifications(): Promise<void>
+  takeOpenedLinkNotification(): string | null
   stop(): Promise<void>
-  addListener(event: 'onStopped', listener: () => void): { remove: () => void }
+  addListener(event: TransferServiceEvent, listener: () => void): { remove: () => void }
 }
 
 const nativeModule = requireOptionalNativeModule<TransferServiceNativeModule>('TransferService')
@@ -75,8 +80,37 @@ export function stopTransferService(): Promise<void> {
   return withModule((module) => module.stop())
 }
 
-export function onTransferServiceStopped(listener: () => void): () => void {
+export function showLinkNotification(
+  title: string,
+  body: string,
+  url: string,
+  channelName: string
+): Promise<void> {
+  return withModule((module) => module.showLinkNotification(title, body, url, channelName))
+}
+
+export function requestLinkNotifications(): Promise<void> {
+  return withModule((module) => module.requestLinkNotifications())
+}
+
+export function takeOpenedLinkNotification(): string | null {
+  return nativeModule?.takeOpenedLinkNotification() ?? null
+}
+
+function listen(event: TransferServiceEvent, listener: () => void): () => void {
   if (!nativeModule) return () => {}
-  const subscription = nativeModule.addListener('onStopped', listener)
+  const subscription = nativeModule.addListener(event, listener)
   return () => subscription.remove()
+}
+
+export function onTransferServiceStopped(listener: () => void): () => void {
+  return listen('onStopped', listener)
+}
+
+export function onBackgroundRefused(listener: () => void): () => void {
+  return listen('onRefused', listener)
+}
+
+export function onLinkNotificationOpened(listener: () => void): () => void {
+  return listen('onLinkNotificationOpened', listener)
 }

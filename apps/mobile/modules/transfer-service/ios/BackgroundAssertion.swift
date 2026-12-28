@@ -1,6 +1,8 @@
 import UIKit
 
 final class BackgroundAssertion {
+  private static let wrapUpSeconds: TimeInterval = 3
+
   private var taskId: UIBackgroundTaskIdentifier = .invalid
   private let onExpire: () -> Void
 
@@ -28,10 +30,26 @@ final class BackgroundAssertion {
     UIApplication.shared.endBackgroundTask(finished)
   }
 
+  static func wrapUp() {
+    var wrapUpId: UIBackgroundTaskIdentifier = .invalid
+    let finish = {
+      guard wrapUpId != .invalid else { return }
+      UIApplication.shared.endBackgroundTask(wrapUpId)
+      wrapUpId = .invalid
+    }
+    wrapUpId = UIApplication.shared.beginBackgroundTask(
+      withName: "AlterSend.wrapUp",
+      expirationHandler: finish
+    )
+    DispatchQueue.main.asyncAfter(deadline: .now() + wrapUpSeconds, execute: finish)
+  }
+
   private func expire() {
     guard taskId != .invalid else { return }
 
-    end()
     onExpire()
+    DispatchQueue.main.asyncAfter(deadline: .now() + Self.wrapUpSeconds) { [self] in
+      end()
+    }
   }
 }

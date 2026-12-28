@@ -9,6 +9,7 @@ export const TRANSFER_ERROR_CODES = {
   relayBusy: 'relay_busy',
   directBlocked: 'direct_blocked',
   relayOff: 'relay_off',
+  offline: 'offline',
   invalidTopic: 'invalid_topic',
   joinFailed: 'join_failed',
   transferFailed: 'transfer_failed',
@@ -20,3 +21,6 @@ export const MAX_DISPLAY_NAME_LEN = 256
 export const MAX_FILES_PER_TRANSFER = 10_000
 
 export const MAX_TEXT_CONTENT_LEN = 65_536
+
+export { DEFAULT_SEED_EXPIRY_DAYS } from '../../../../packages/core/src/worklet/seed/protocol'
+export type { SeedExpiryDays } from '../../../../packages/core/src/worklet/seed/protocol'

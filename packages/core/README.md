@@ -91,7 +91,7 @@ The worklet exports nothing — it sets up RPC over IPC and handles `SIGTERM`, `
 
 ## Storage
 
-Partial downloads are deleted on every disconnect — transfers do not resume across sessions, by design. What **does** persist: the device keypair (secret sealed in the OS keychain and injected via `initDeviceSecret`; only the public key + metadata hit disk), the per-topic swarm keypairs (`PeerIdentityStore`), and the remembered-peer list (`RememberedPeerStore`, on HyperDB).
+Partial downloads are deleted on every disconnect — transfers do not resume across sessions, by design. What **does** persist: the device keypair (secret sealed in the OS keychain and injected via `initDeviceSecret`; only the public key + metadata hit disk), the per-topic swarm keypairs (`PeerIdentityStore`), and the remembered-peer list (`RememberedPeerStore`, on HyperDB). Shares that [stay online](../../docs/architecture.md#files-that-stay-online) keep a little more.
 
 ## Security
 
@@ -100,7 +100,7 @@ Input that comes from peers (control messages) and from the renderer (download r
 - 64-hex-char check on device public keys and on the topic passed to `join` / `joinPairing`
 - File-name traversal check (no `/`, `\`, `..`, NUL byte, length > 255)
 - Bounded lengths on every wire field: ids 128, paths 4096, text 65536, display names 256, and 10,000 files per transfer. File size itself is not capped — only required to be a non-negative integer
-- Sender can't lie about file size: the receiver rejects a `start` whose size differs from the offer, and any chunk of the wrong length. Chunk contents are not hashed
+- Sender can't lie about file size: the receiver rejects a `start` whose size differs from the offer, and any chunk of the wrong length. Chunk contents are hashed only for [online copies](../../docs/architecture.md#files-that-stay-online), where each chunk is checked against its BLAKE2b digest before it is written
 
 **Out of scope:** no rate limit on inbound peer control messages. A connected peer already shares our transfer topic, so a flood of `download-progress` events is treated as a connectivity nuisance, not a security boundary. If your threat model includes hostile paired peers, gate or throttle in the host before forwarding to the renderer.
 

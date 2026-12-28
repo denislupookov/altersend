@@ -56,11 +56,13 @@
     "waitingBody": "The connection dropped. Once they reopen the transfer, pick up where you left off.",
     "alreadySaved": "{{completed}} of {{total}} files already saved",
     "tryNow": "Try now",
-    "anotherCode": "Another code"
+    "anotherCode": "Another code",
+    "onlineTitle": "Connection lost",
+    "onlineBody": "Check your internet, then pick up where you left off."
   },
   "sendBack": {
     "title": "Want to send files back?",
-    "description": "Get the AlterSend app to send files of any size — end-to-end encrypted, no account needed.",
+    "description": "Get the AlterSend app to send files straight to anyone, end-to-end encrypted, no account needed.",
     "maybeLater": "Maybe later"
   },
   "tooLarge": {

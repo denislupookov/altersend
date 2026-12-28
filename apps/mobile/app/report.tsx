@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native'
 import Constants from 'expo-constants'
 import { useState } from 'react'
-import { Button, FeedbackTypeSelector, useTheme } from '@altersend/components'
+import { Button, FeedbackTypeSelector, fontWeight, useTheme } from '@altersend/components'
 import { SendIcon } from '@altersend/components/icons'
 import type { FeedbackType } from '@altersend/components'
 import { submitFeedback } from '@altersend/domain'
@@ -128,6 +128,6 @@ const styles = StyleSheet.create({
   },
   error: { fontSize: 12 },
   centred: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  sentTitle: { fontSize: 18, fontWeight: '700' },
+  sentTitle: { fontSize: 18, fontWeight: fontWeight.fontWeightTitle },
   sentHint: { fontSize: 14, textAlign: 'center' }
 })

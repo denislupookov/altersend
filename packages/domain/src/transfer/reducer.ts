@@ -31,6 +31,15 @@ function endSessionKeepingFailure(state: TransferSessionState): TransferSessionS
   return { ...ended, errorCode: state.errorCode }
 }
 
+function keepDraftWhenIdle(
+  state: TransferSessionState,
+  next: TransferSessionState
+): TransferSessionState {
+  if (state.role !== null || state.topic !== '') return next
+  const { selectedFiles, draftPhase, uploadItems } = state
+  return { ...next, selectedFiles, draftPhase, uploadItems }
+}
+
 function connectFailureCode(state: TransferSessionState): TransferErrorCode {
   if (state.relayBusy) return TRANSFER_ERROR_CODES.relayBusy
   if (state.connectReason) return CONNECT_FAILURE_ERRORS[state.connectReason]
@@ -56,6 +65,8 @@ export const initialTransferSessionState: TransferSessionState = {
   connectStage: null,
   connectReason: null,
   retryTopic: null,
+  linkExpiresAt: null,
+  onlineUntil: null,
   webPeers: {},
   proPeers: {},
   outdatedPeers: {},
@@ -149,6 +160,7 @@ function endSession(state: TransferSessionState): TransferSessionState {
     relayBusy: false,
     connectStage: null,
     connectReason: null,
+    onlineUntil: null,
     webPeers: {},
     proPeers: {},
     outdatedPeers: {},
@@ -187,7 +199,7 @@ export function transferSessionReducer(
     case 'status_changed':
       switch (action.state) {
         case 'disconnected':
-          return endSessionKeepingFailure(state)
+          return keepDraftWhenIdle(state, endSessionKeepingFailure(state))
         case 'joining':
           return {
             ...state,
@@ -380,6 +392,8 @@ export function transferSessionReducer(
         connectStage: 'searching',
         connectReason: null,
         retryTopic: action.topic,
+        linkExpiresAt: action.linkExpiresAt ?? null,
+        onlineUntil: null,
         webPeers: {},
         proPeers: {},
         outdatedPeers: {},
@@ -406,6 +420,7 @@ export function transferSessionReducer(
         connectionType: deriveConnectionType(state.connectionTypes, transferPeerKey),
         relayBusy: false,
         transferId: action.files[0]?.transferId ?? state.transferId,
+        onlineUntil: action.expiresAt ?? null,
         errorCode: null,
         errorMessage: null
       }
@@ -483,27 +498,24 @@ export function transferSessionReducer(
         relayBusy: false,
         connectStage: null,
         connectReason: null,
-        errorCode: connectFailureCode(state),
+        errorCode: action.isOffline ? TRANSFER_ERROR_CODES.offline : connectFailureCode(state),
         errorMessage: null
       }
 
     // ─── Misc ─────────────────────────────────────────────────────
     case 'role_changed':
-      return {
+      if (action.role !== null) return { ...state, role: action.role }
+      return keepDraftWhenIdle(state, {
         ...state,
-        role: action.role,
-        ...(action.role === null
-          ? {
-              incomingFileOffers: [],
-              receiveDownloadStates: {},
-              selectedFiles: [],
-              draftPhase: 'empty' as const,
-              uploadItems: [],
-              peerDownloads: {},
-              connectedPeers: {}
-            }
-          : {})
-      }
+        role: null,
+        incomingFileOffers: [],
+        receiveDownloadStates: {},
+        selectedFiles: [],
+        draftPhase: 'empty',
+        uploadItems: [],
+        peerDownloads: {},
+        connectedPeers: {}
+      })
     case 'set_error':
       return {
         ...state,

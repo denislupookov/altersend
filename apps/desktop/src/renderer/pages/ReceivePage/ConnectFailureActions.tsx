@@ -3,6 +3,7 @@ import {
   CONNECT_FAILURE_FIX_LABEL,
   clearSession,
   getConnectFailureFix,
+  useLinkEnd,
   retryJoin,
   useSubscriptionStore,
   useTransferStore,
@@ -10,19 +11,25 @@ import {
 } from '@altersend/domain'
 import { useTranslation } from '@altersend/locales'
 import { TransferActionGroup } from '../../components'
+import { openPaywall } from '../../components/PaywallWindow'
 import { openSettingsPanel } from '../../components/Settings'
 
 interface ConnectFailureActionsProps {
   code: ConnectFailureCode
 }
 
-const FIX_SECTION = { relaySettings: 'connection', upgrade: 'account' } as const
+const FIX = {
+  relaySettings: () => openSettingsPanel('connection'),
+  upgrade: () => openPaywall()
+}
 
 export function ConnectFailureActions({ code }: ConnectFailureActionsProps) {
   const { t } = useTranslation(['receive', 'common', 'settings'])
   const isPro = useSubscriptionStore((s) => s.active)
   const retryTopic = useTransferStore((s) => s.retryTopic)
+  const linkEnd = useLinkEnd(t, code)
   const fix = getConnectFailureFix(code, isPro)
+  const canRetry = retryTopic !== null && !linkEnd
 
   return (
     <TransferActionGroup>
@@ -30,11 +37,11 @@ export function ConnectFailureActions({ code }: ConnectFailureActionsProps) {
         {t('receive:actions.useAnotherCode')}
       </Button>
       {fix ? (
-        <Button onClick={() => openSettingsPanel(FIX_SECTION[fix])} size='sm' variant='secondary'>
+        <Button onClick={FIX[fix]} size='sm' variant='secondary'>
           {t(CONNECT_FAILURE_FIX_LABEL[fix])}
         </Button>
       ) : null}
-      {retryTopic ? (
+      {canRetry ? (
         <Button onClick={retryJoin} size='sm' variant='primary'>
           {t('common:actions.tryAgain')}
         </Button>

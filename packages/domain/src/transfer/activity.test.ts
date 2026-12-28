@@ -5,6 +5,7 @@ import { initialTransferSessionState } from './reducer'
 import type { TransferSessionState } from './types'
 import type { DownloadItemState } from '../receive/downloadModel'
 import type { PeerDownloadEvent } from '../send/shareModel'
+import { linkUpload, TOPIC } from '../links/testing'
 
 const make = (overrides: Partial<TransferSessionState> = {}): TransferSessionState => ({
   ...initialTransferSessionState,
@@ -39,6 +40,24 @@ const peerEvent = (overrides: Partial<PeerDownloadEvent> = {}): PeerDownloadEven
 })
 
 describe('getTransferActivity', () => {
+  it('follows a link upload, also after the session ended', () => {
+    const uploads = { [TOPIC]: linkUpload() }
+    expect(getTransferActivity(make(), uploads)).toMatchObject({
+      active: true,
+      phase: 'uploading',
+      percent: 46,
+      bytesTransferred: 460
+    })
+    expect(getTransferActivity(make({ role: 'sender', draftPhase: 'ready' }), uploads).phase).toBe(
+      'uploading'
+    )
+  })
+
+  it('is idle while a link upload is paused', () => {
+    const uploads = { [TOPIC]: linkUpload({ phase: 'paused' }) }
+    expect(getTransferActivity(make(), uploads).active).toBe(false)
+  })
+
   it('is idle without a role', () => {
     expect(getTransferActivity(make()).active).toBe(false)
   })

@@ -3,32 +3,37 @@ import type { NetworkCheckReply } from '../rpc/protocol'
 
 const TIMEOUT_MS = 12000
 
-interface NatProbe {
+export interface NetworkNode {
+  readonly online: boolean
+  readonly randomized: boolean
+  readonly stats: { requests: { responses: number } }
   fullyBootstrapped(): Promise<void>
-  randomized: boolean
-  host: string | null
 }
 
-function bootstrapWithin(dht: NatProbe, ms: number): Promise<boolean> {
+function bootstrapWithin(node: NetworkNode, ms: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | null = null
-  const timeout = new Promise<boolean>((resolve) => {
-    timer = setTimeout(() => resolve(false), ms)
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, ms)
   })
-  const ready = dht.fullyBootstrapped().then(
-    () => true,
-    () => false
-  )
-  return Promise.race([ready, timeout]).finally(() => {
+  const settled = node.fullyBootstrapped().catch((err: unknown) => {
+    console.warn('[network] bootstrap failed', err)
+  })
+  return Promise.race([settled, timeout]).finally(() => {
     if (timer) clearTimeout(timer)
   })
 }
 
-export async function checkNetwork(): Promise<NetworkCheckReply> {
-  const dht = acquireDht() as unknown as NatProbe
+async function inspect(node: NetworkNode): Promise<NetworkCheckReply> {
+  await bootstrapWithin(node, TIMEOUT_MS)
+  const answered = node.stats.requests.responses > 0
+  if (!answered || !node.online) return { status: 'offline' }
+  return { status: node.randomized ? 'limited' : 'direct' }
+}
+
+export async function checkNetwork(running: NetworkNode | null): Promise<NetworkCheckReply> {
+  if (running) return inspect(running)
   try {
-    const ready = await bootstrapWithin(dht, TIMEOUT_MS)
-    if (!ready || dht.host === null) return { status: 'offline' }
-    return { status: dht.randomized ? 'limited' : 'direct' }
+    return await inspect(acquireDht())
   } finally {
     await releaseDht()
   }

@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "@altersend/mobile",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "AlterSend mobile app (React Native / Expo)",
   "main": "index.ts",
   "scripts": {
@@ -35,10 +35,10 @@
   },
   "homepage": "https://github.com/denislupookov/altersend#readme",
   "dependencies": {
-    "@altersend/components": "2.1.0",
-    "@altersend/core": "2.1.0",
-    "@altersend/domain": "2.1.0",
-    "@altersend/locales": "2.1.0",
+    "@altersend/components": "2.2.0",
+    "@altersend/core": "2.2.0",
+    "@altersend/domain": "2.2.0",
+    "@altersend/locales": "2.2.0",
     "@expo/ui": "~56.0.25",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-firebase/app": "^27.2.0",

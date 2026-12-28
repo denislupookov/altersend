@@ -3,7 +3,7 @@ import { DownloadIcon, PlayIcon } from '@altersend/components/icons'
 import { useTranslation } from '@altersend/locales'
 import { bridgeApi } from '../../api/bridgeApi'
 import { useToast } from '../../components/Toast'
-import { openSettingsPanel } from '../../components/Settings/settingsControl'
+import { openPaywall } from '../../components/PaywallWindow'
 import { isAskEveryTime } from '../../lifecycle/downloadLocationStorage'
 import { ReceiveFileList } from './ReceiveFileList'
 import { RelayLimitNote } from './RelayLimitNote'
@@ -15,6 +15,7 @@ import {
   useReceiveDownloads,
   useReceiveRelayAllowance,
   useRelayUnlocked,
+  useTransferStore,
   type ReceiveFileOffer
 } from '@altersend/domain'
 
@@ -29,6 +30,7 @@ export function ReceiveConnectedView() {
   const downloads = useReceiveDownloads()
   const actions = useReceiveActions(downloads)
   const allowance = useReceiveRelayAllowance(downloads)
+  const isOnline = useTransferStore((s) => s.onlineUntil !== null)
 
   useRelayUnlocked(allowance.limited, () =>
     toast.show({ title: t('receive:relayLimit.unlocked'), durationMs: 3000 })
@@ -75,7 +77,7 @@ export function ReceiveConnectedView() {
     }
   }
 
-  const getPro = () => openSettingsPanel('account')
+  const getPro = () => openPaywall()
 
   const renderPrimary = () => {
     const action = allowance.primaryAction
@@ -117,7 +119,7 @@ export function ReceiveConnectedView() {
       footer={
         <>
           <Button onClick={clearSession} size='sm' variant='secondary'>
-            {t('common:actions.endSession')}
+            {t(isOnline ? 'common:actions.cancel' : 'common:actions.endSession')}
           </Button>
           {renderPrimary()}
         </>

@@ -56,11 +56,13 @@
     "waitingBody": "連線已中斷。對方重新開啟傳輸後，即可從中斷處繼續。",
     "alreadySaved": "已儲存 {{total}} 個檔案中的 {{completed}} 個",
     "tryNow": "立即重試",
-    "anotherCode": "其他代碼"
+    "anotherCode": "其他代碼",
+    "onlineTitle": "連線已中斷",
+    "onlineBody": "請檢查網路，然後從中斷處繼續。"
   },
   "sendBack": {
     "title": "想回傳檔案嗎？",
-    "description": "取得 AlterSend 應用程式，傳送任意大小的檔案——端對端加密，無需帳戶。",
+    "description": "取得 AlterSend 應用程式，直接傳送檔案給任何人——端對端加密，無需帳戶。",
     "maybeLater": "稍後再說"
   },
   "tooLarge": {

@@ -73,19 +73,22 @@ export interface ConnectingStatusInput {
   stage: ConnectStage | null
   reason: ConnectReason | null
   peerCount: number
+  isOnlineLink: boolean
 }
 
-type ConnectingStatusKey = ConnectStage | 'handshake' | 'relayBusy' | 'relayOff'
+type ConnectingStatusKey = ConnectStage | 'searchingFiles' | 'handshake' | 'relayBusy' | 'relayOff'
 
 export function getConnectingStatusKey({
   relayBusy,
   stage,
   reason,
-  peerCount
+  peerCount,
+  isOnlineLink
 }: ConnectingStatusInput): ConnectingStatusKey {
   if (peerCount > 0) return 'handshake'
   if (relayBusy) return 'relayBusy'
   if (reason === 'relay-off') return 'relayOff'
+  if (isOnlineLink && stage !== 'relaying') return 'searchingFiles'
   return stage ?? 'searching'
 }
 
@@ -101,6 +104,7 @@ export interface ConnectStatus {
 
 const CONNECTING_TONES: Record<ConnectingStatusKey, ConnectStatusTone> = {
   searching: 'neutral',
+  searchingFiles: 'neutral',
   reaching: 'success',
   handshake: 'success',
   relaying: 'info',
@@ -119,13 +123,14 @@ export function getConnectingStatus(t: Translate, input: ConnectingStatusInput):
   }
 }
 
-type ConnectFailureKey = 'peerUnreachable' | 'directBlocked' | 'relayOff' | 'relayBusy'
+type ConnectFailureKey = 'peerUnreachable' | 'directBlocked' | 'relayOff' | 'relayBusy' | 'offline'
 
 const CONNECT_FAILURE_KEYS: Record<ConnectFailureCode, ConnectFailureKey> = {
   [TRANSFER_ERROR_CODES.peerUnreachable]: 'peerUnreachable',
   [TRANSFER_ERROR_CODES.directBlocked]: 'directBlocked',
   [TRANSFER_ERROR_CODES.relayOff]: 'relayOff',
-  [TRANSFER_ERROR_CODES.relayBusy]: 'relayBusy'
+  [TRANSFER_ERROR_CODES.relayBusy]: 'relayBusy',
+  [TRANSFER_ERROR_CODES.offline]: 'offline'
 }
 
 export function getConnectFailureStatus(t: Translate, code: ConnectFailureCode): ConnectStatus {

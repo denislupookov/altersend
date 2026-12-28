@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { isValidJoinCode } from '@altersend/domain'
+import { parseJoinLink, type JoinLink, type LinkEnd } from '@altersend/domain'
 import { useTranslation } from '@altersend/locales'
 import { connect, connectErrorCode, type Connection } from './transfer'
+import { linkEndFor } from './transfer/linkEnd'
 import { shouldZip, isInAppBrowser, ZipDownload } from './transfer/storage'
 import type { FileOffer, TextOffer } from './transfer/peerProtocol'
 import type { ConnectionPhase, TransferFile } from './types'
@@ -17,6 +18,10 @@ function scrubUrl(): void {
 
 export interface ReceiveViewModel {
   code: string
+  link: JoinLink | null
+  linkEnd: LinkEnd | null
+  isOnlineLink: boolean
+  hasOnlineCopy: boolean
   phase: ConnectionPhase
   files: TransferFile[]
   texts: TextOffer[]
@@ -39,6 +44,10 @@ export function useReceiveViewModel(): ReceiveViewModel {
   const { t } = useTranslation(['web'])
 
   const [code, setCodeState] = useState('')
+  const [link, setLink] = useState<JoinLink | null>(null)
+  const [linkEnd, setLinkEnd] = useState<LinkEnd | null>(null)
+  const [isOnlineLink, setIsOnlineLink] = useState(false)
+  const [onlineCopyExpiresAt, setOnlineCopyExpiresAt] = useState(0)
   const [phase, setPhase] = useState<ConnectionPhase>('idle')
   const [files, setFiles] = useState<TransferFile[]>([])
   const [texts, setTexts] = useState<TextOffer[]>([])
@@ -77,6 +86,8 @@ export function useReceiveViewModel(): ReceiveViewModel {
   const handlePeerClosed = () => {
     queue.current = []
     if (filesRef.current.length === 0) return
+    const isAllSaved = filesRef.current.every((f) => f.status === 'completed')
+    if (connectionRef.current?.isOnlineLink && isAllSaved) return
     putFiles(
       filesRef.current.map((f) => (f.status === 'downloading' ? { ...f, status: 'failed' } : f))
     )
@@ -84,8 +95,8 @@ export function useReceiveViewModel(): ReceiveViewModel {
   }
 
   const runConnect = (codeToUse: string) => {
-    const trimmed = codeToUse.trim()
-    if (!isValidJoinCode(trimmed)) {
+    const parsed = parseJoinLink(codeToUse)
+    if (!parsed) {
       setError(t('web:join.invalidCode'))
       return
     }
@@ -98,17 +109,24 @@ export function useReceiveViewModel(): ReceiveViewModel {
     scrubUrl()
     const controller = new AbortController()
     connectAbort.current = controller
+    setLink(parsed)
+    setLinkEnd(null)
+    setIsOnlineLink(false)
+    setOnlineCopyExpiresAt(parsed.expiresAt ?? 0)
     setPhase('connecting')
     setError('')
     putFiles([])
     setTexts([])
 
     connect(
-      trimmed,
+      parsed,
       {
         onClosed: handlePeerClosed,
         onLimit: (bytes) => {
           if (!controller.signal.aborted) setMaxTransferBytes(bytes)
+        },
+        onOnlineCopy: (expiresAt) => {
+          if (!controller.signal.aborted) setOnlineCopyExpiresAt(expiresAt)
         }
       },
       controller.signal
@@ -127,10 +145,17 @@ export function useReceiveViewModel(): ReceiveViewModel {
           })
         )
         setTexts(connection.texts)
+        setIsOnlineLink(connection.isOnlineLink)
         setPhase('connected')
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return
+        const end = linkEndFor(cause, parsed.expiresAt)
+        if (end) {
+          setLinkEnd(end)
+          setPhase('ended')
+          return
+        }
         setPhase('idle')
         setError(describeError(cause))
       })
@@ -257,19 +282,23 @@ export function useReceiveViewModel(): ReceiveViewModel {
     const urlCode = readCodeFromUrl()
     if (!urlCode) return
     setCodeState(urlCode)
-    if (isValidJoinCode(urlCode)) runConnectRef.current(urlCode)
+    if (parseJoinLink(urlCode)) runConnectRef.current(urlCode)
   }, [])
 
   useEffect(() => () => closeConnection(), [])
 
   const isAwaitingCode =
-    phase !== 'connecting' && phase !== 'disconnected' && files.length === 0 && texts.length === 0
+    (phase === 'idle' || phase === 'connected') && files.length === 0 && texts.length === 0
 
   const offeredBytes = files.reduce((sum, f) => sum + (f.offer.size || 0), 0)
   const tooLarge = files.length > 0 && maxTransferBytes != null && offeredBytes > maxTransferBytes
 
   return {
     code,
+    link,
+    linkEnd,
+    isOnlineLink,
+    hasOnlineCopy: isOnlineLink || Date.now() < onlineCopyExpiresAt,
     phase,
     files,
     texts,

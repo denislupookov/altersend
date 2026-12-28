@@ -40,6 +40,11 @@
       "description": "請確認對方裝置上已開啟 AlterSend。最多可能需要一分鐘。",
       "label": "正在尋找"
     },
+    "searchingFiles": {
+      "title": "正在尋找檔案",
+      "description": "通常只需幾秒鐘。",
+      "label": "正在尋找"
+    },
     "reaching": {
       "title": "已找到傳送者",
       "description": "正在與對方裝置建立安全連線…",
@@ -73,7 +78,7 @@
   },
   "form": {
     "codeLabel": "連線代碼",
-    "codePlaceholder": "貼上代碼...",
+    "codePlaceholder": "貼上代碼或連結…",
     "orPasteCode": "或貼上連線代碼"
   },
   "actions": {
@@ -187,6 +192,11 @@
       "label": "中繼忙碌",
       "title": "無法連線",
       "description": "直連未成功，且中繼忙碌中。請在任一裝置上換一個網路。"
+    },
+    "offline": {
+      "label": "離線",
+      "title": "您已離線",
+      "description": "請檢查網路連線，然後再試一次。"
     }
   },
   "relayLimit": {
@@ -199,5 +209,11 @@
     "directVpn": "或在兩台裝置上關閉 VPN",
     "directFree": "直接傳輸免費且不限大小。",
     "directOwnRelay": "你也可以在中繼設定中使用自己的中繼，或關閉中繼。"
+  },
+  "link": {
+    "expiredLabel": "已到期",
+    "expiredTitle": "這些檔案已無法使用",
+    "goneTitle": "這些檔案已不在線",
+    "askAgain": "請讓傳送者重新傳送檔案。"
   }
 }

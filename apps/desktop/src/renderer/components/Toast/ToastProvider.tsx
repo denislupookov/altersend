@@ -15,6 +15,7 @@ interface ShowToastInput {
   hint?: string
   durationMs?: number
   variant?: 'success' | 'error'
+  onClick?: () => void
 }
 
 interface ToastPayload extends ShowToastInput {
@@ -52,6 +53,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }, input.durationMs ?? DEFAULT_DURATION)
   }, [])
 
+  const press = () => {
+    current?.onClick?.()
+    setCurrent(null)
+  }
+
   useEffect(
     () => () => {
       if (timerRef.current) clearTimeout(timerRef.current)
@@ -69,7 +75,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         >
           <div
             key={current.id}
-            className='pointer-events-auto flex max-w-[420px] items-center gap-3 rounded-2xl border border-border-primary bg-surface-primary px-4 py-3 shadow-[0_12px_32px_color-mix(in_oklab,var(--as-color-scrim)_45%,transparent)]'
+            role={current.onClick ? 'button' : 'status'}
+            onClick={current.onClick && press}
+            className={`${current.onClick ? 'cursor-pointer' : ''} pointer-events-auto flex max-w-[420px] items-center gap-3 rounded-2xl border border-border-primary bg-surface-primary px-4 py-3 shadow-[0_12px_32px_color-mix(in_oklab,var(--as-color-scrim)_45%,transparent)]`}
             style={{ animation: 'as-toast-in 220ms cubic-bezier(0.16, 1, 0.3, 1)' }}
           >
             <span

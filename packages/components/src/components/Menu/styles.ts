@@ -41,6 +41,10 @@ export const styles = css.create({
       boxShadow: 'none'
     }
   },
+  itemRounded: {
+    borderRadius: tokens.radiusMd,
+    paddingInline: tokens.space3
+  },
   itemPressable: {
     cursor: 'pointer',
     transitionDuration: '150ms',
@@ -48,7 +52,13 @@ export const styles = css.create({
     transitionTimingFunction: 'ease',
     ':hover': {
       backgroundColor: tokens.colorSurfacePrimary
+    },
+    ':focus-visible': {
+      boxShadow: `inset 0 0 0 2px ${tokens.colorFocusRing}`
     }
+  },
+  itemHighlighted: {
+    backgroundColor: tokens.colorSurfacePrimary
   },
   iconSlot: {
     flexShrink: 0,

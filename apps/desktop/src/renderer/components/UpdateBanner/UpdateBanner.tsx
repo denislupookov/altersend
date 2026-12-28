@@ -28,7 +28,7 @@ export function UpdateBanner({ ready }: { ready: boolean }) {
     >
       <div className='flex flex-col items-center px-6 pb-1 pt-6 text-center'>
         <img src={updateSvg} alt='' aria-hidden className='mb-4 w-[168px]' />
-        <h2 className='m-0 text-[20px] font-bold text-text-primary'>{t('common:update.ready')}</h2>
+        <h2 className='m-0 text-[20px] font-title text-text-primary'>{t('common:update.ready')}</h2>
         <p className='m-0 mt-2 max-w-[320px] text-[14px] leading-relaxed text-text-muted'>
           {t('common:update.description')}
         </p>

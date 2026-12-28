@@ -6,9 +6,16 @@ public class TransferServiceModule: Module {
   public func definition() -> ModuleDefinition {
     Name("TransferService")
 
-    Events("onStopped")
+    Events("onStopped", "onRefused", "onLinkNotificationOpened")
+
+    OnCreate {
+      LinkNotifications.shared.onOpen = { [weak self] in
+        self?.sendEvent("onLinkNotificationOpened", [:])
+      }
+    }
 
     OnDestroy {
+      LinkNotifications.shared.onOpen = nil
       self.releaseAssertion()
     }
 
@@ -35,6 +42,19 @@ public class TransferServiceModule: Module {
     AsyncFunction("notifyCompleted") { (_: String, _: String, _: String) in
     }
 
+    AsyncFunction("showLinkNotification") {
+      (title: String, body: String, url: String, _: String) async throws in
+      try await LinkNotifications.shared.show(title: title, body: body, url: url)
+    }
+
+    AsyncFunction("requestLinkNotifications") { () async throws in
+      try await LinkNotifications.shared.requestPermission()
+    }
+
+    Function("takeOpenedLinkNotification") { () -> String? in
+      LinkNotifications.shared.takeOpenedUrl()
+    }
+
     AsyncFunction("setTransferring") { (_: Bool) in
     }
 
@@ -56,6 +76,9 @@ public class TransferServiceModule: Module {
       }
       ContinuedTransferTask.shared.onAttach = { [weak self] in
         self?.releaseAssertion()
+      }
+      ContinuedTransferTask.shared.onRefuse = { [weak self] in
+        self?.sendEvent("onRefused", [:])
       }
       ContinuedTransferTask.shared.submit(title: content.title, subtitle: content.text)
     }

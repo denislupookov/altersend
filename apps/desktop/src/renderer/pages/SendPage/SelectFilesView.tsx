@@ -223,7 +223,7 @@ export function SelectFilesView({ mode = 'files' }: { mode?: SendComposeMode }) 
       </div>
 
       {hasSelectedFiles ? (
-        <div className='flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto'>
+        <div className='scroll-page flex min-h-0 flex-1 flex-col gap-6'>
           {fileRows.length > 0 ? (
             <div>
               <p className='m-0 mb-2 text-[13px] font-medium text-text-muted'>

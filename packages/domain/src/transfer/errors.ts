@@ -40,7 +40,8 @@ const CONNECT_FAILURE_CODES = [
   TRANSFER_ERROR_CODES.peerUnreachable,
   TRANSFER_ERROR_CODES.relayBusy,
   TRANSFER_ERROR_CODES.directBlocked,
-  TRANSFER_ERROR_CODES.relayOff
+  TRANSFER_ERROR_CODES.relayOff,
+  TRANSFER_ERROR_CODES.offline
 ] as const
 
 export type ConnectFailureCode = (typeof CONNECT_FAILURE_CODES)[number]
@@ -75,6 +76,8 @@ export function getDisplayError(
       return t('errors:transfer.directBlocked')
     case TRANSFER_ERROR_CODES.relayOff:
       return t('errors:transfer.relayOff')
+    case TRANSFER_ERROR_CODES.offline:
+      return t('receive:connectFailure.offline.title')
     case TRANSFER_ERROR_CODES.downloadFailed:
       return t('errors:transfer.downloadFailed')
     case TRANSFER_ERROR_CODES.transferFailed:

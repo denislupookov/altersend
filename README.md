@@ -4,9 +4,9 @@
   <br />
   <br />
 
-### File transfer without the cloud storage.
+### Send files straight between your devices.
 
-Files go directly between your devices — end-to-end encrypted, no accounts, nothing stored, no limits.
+Files go directly between your devices, end-to-end encrypted, with no account. Direct transfers have no size limit.
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20iOS%20%7C%20Android-lightgrey)](#download)
@@ -46,14 +46,14 @@ Files go directly between your devices — end-to-end encrypted, no accounts, no
 
 ## About
 
-AlterSend is a free, open-source app for sending files directly between your devices, with no cloud storage and no uploads. Files transfer P2P with no size limit and are end-to-end encrypted.
+AlterSend is a free, open-source app that sends files directly between your devices or to anyone with a link, end-to-end encrypted and with no account. Direct transfers have no size limit.
 
 Why use WeTransfer, Dropbox, or Google Drive when you can send files straight to the recipient, instantly and privately, with no upload step?
 
 ## Features
 
 - **No accounts** — no signup, no login, no email address required
-- **No cloud storage** — files go directly between devices; nothing is ever uploaded or stored on a server
+- **Direct by default**: files go straight between devices. Only Keep files online (Pro) uploads a copy, encrypted on your device first and deleted when its time is up ([how it works](docs/keep-files-online.md)).
 - **Receive in a browser** — recipients open a share link at [app.altersend.com](https://app.altersend.com) and download straight from the sender, no install
 - **End-to-end encrypted** — only your devices can read your files, always
 - **No size limit P2P** — send a 100 MB photo or a 500 GB video archive, same experience
@@ -184,8 +184,9 @@ packages/
   components/ Cross-platform UI — React Strict DOM + Tailwind
   locales/   Shared locale metadata, i18next setup, and catalogs
 docs/
-  architecture.md   Full system overview
-  i18n.md           Translation workflow and locale coverage
+  architecture.md      Full system overview
+  keep-files-online.md How files stay online after you close the app
+  i18n.md              Translation workflow and locale coverage
 ```
 
 See [docs/architecture.md](docs/architecture.md) for data flow and inter-process boundaries.

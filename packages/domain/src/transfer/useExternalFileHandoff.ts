@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { reportError } from './binding'
 import { hasActiveSession, receiveExternalFiles } from './externalFiles'
+import { canLeaveSessionNow } from './sessionUi'
 import type { SelectedFile } from '../send/draftTypes'
 
 export interface ExternalFileHandoff {
@@ -25,7 +26,7 @@ export function useExternalFileHandoff(onAccepted: () => void): ExternalFileHand
   const offer = useCallback(
     (files: SelectedFile[]) => {
       if (files.length === 0) return
-      if (hasActiveSession()) setPending(files)
+      if (hasActiveSession() && !canLeaveSessionNow()) setPending(files)
       else accept(files)
     },
     [accept]

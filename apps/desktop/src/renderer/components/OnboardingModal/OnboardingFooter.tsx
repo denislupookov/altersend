@@ -1,10 +1,8 @@
 import { Button, SegmentedProgress } from '@altersend/components'
 
-export interface FooterAction {
+interface FooterAction {
   label: string
   onClick: () => void
-  loading?: boolean
-  disabled?: boolean
 }
 
 interface OnboardingFooterProps {
@@ -22,22 +20,11 @@ export function OnboardingFooter({ index, pageCount, primary, secondary }: Onboa
       </div>
       <div className='flex items-center gap-2'>
         {secondary ? (
-          <Button
-            size='md'
-            variant='ghost'
-            disabled={secondary.disabled}
-            onClick={secondary.onClick}
-          >
+          <Button size='md' variant='ghost' onClick={secondary.onClick}>
             {secondary.label}
           </Button>
         ) : null}
-        <Button
-          size='md'
-          variant='light'
-          loading={primary.loading}
-          disabled={primary.disabled}
-          onClick={primary.onClick}
-        >
+        <Button size='md' variant='light' onClick={primary.onClick}>
           {primary.label}
         </Button>
       </div>

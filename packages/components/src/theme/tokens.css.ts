@@ -78,6 +78,7 @@ export const tokens = css.defineVars({
   fontWeightMedium: "500",
   fontWeightSemibold: "600",
   fontWeightBold: "700",
+  fontWeightTitle: "500",
   lineHeightTight: "1.2",
   lineHeightSnug: "1.35",
   lineHeightNormal: "1.4",

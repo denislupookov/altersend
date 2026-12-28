@@ -35,8 +35,8 @@ const runtime = createAccountRuntime({
   baseUrl: process.env.EXPO_PUBLIC_PRO_API_URL || accountApiUrl,
   storage: accountStorage,
   openUrl: (url) => Linking.openURL(url),
-  applyToken: async (proToken) => {
-    await mobileApi.worker.setRelayConfig({ enabled: isRelayEnabled(), proToken })
+  applyTokens: async (tokens) => {
+    await mobileApi.worker.setRelayConfig({ enabled: isRelayEnabled(), ...tokens })
   },
   purchases: purchasesReady ? purchaseAdapter : undefined
 })

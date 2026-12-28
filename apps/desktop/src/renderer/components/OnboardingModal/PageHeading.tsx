@@ -6,7 +6,7 @@ interface PageHeadingProps {
 export function PageHeading({ title, description }: PageHeadingProps) {
   return (
     <>
-      <h1 className='m-0 text-[26px] font-bold leading-tight tracking-[-0.02em] text-text-primary'>
+      <h1 className='m-0 text-[26px] font-title leading-tight tracking-[-0.02em] text-text-primary'>
         {title}
       </h1>
       {description ? (

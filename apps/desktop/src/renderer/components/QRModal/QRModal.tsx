@@ -5,11 +5,12 @@ import { QRCode } from '../QRCode'
 
 interface QRModalProps {
   topic: string
+  expiresAt: number | null
   open: boolean
   onClose: () => void
 }
 
-export function QRModal({ topic, open, onClose }: QRModalProps) {
+export function QRModal({ topic, expiresAt, open, onClose }: QRModalProps) {
   const { t } = useTranslation(['send', 'common'])
 
   if (!topic) return null
@@ -29,7 +30,7 @@ export function QRModal({ topic, open, onClose }: QRModalProps) {
             imageLabel={t('send:connection.qrCodeLabel')}
             loadingLabel={t('send:connection.generating')}
             size={240}
-            value={buildJoinUrl(topic)}
+            value={buildJoinUrl(topic, expiresAt)}
           />
         </div>
       </div>

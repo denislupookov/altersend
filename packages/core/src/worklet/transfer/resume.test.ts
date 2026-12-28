@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import SecretStream from '@hyperswarm/secret-stream'
 import { Duplex } from 'streamx'
+import type { ChunkWriter } from '@altersend/drive'
 import type { PeerSocket } from 'hyperswarm'
 import { PeerDrive } from './drive'
 import { TransferReceiver } from './receiver'
@@ -91,7 +92,7 @@ describe('drive resume through TransferReceiver', () => {
       const [result] = await receiver.downloadFiles(
         [request],
         callbacks,
-        async () => receiverSide.session(request.fileId),
+        async () => ({ peerKey: 'sender', channel: receiverSide.session(request.fileId) }),
         controller.signal
       )
       return { result, errors, receivedBytes }
@@ -111,6 +112,102 @@ describe('drive resume through TransferReceiver', () => {
     expect(second.receivedBytes).toBe(input.length)
     expect(Buffer.from(await readFile(dst)).equals(Buffer.from(input))).toBe(true)
     await expect(stat(`${dst}.part`)).rejects.toThrow()
+  })
+})
+
+describe('the sender leaves in the middle of a file', () => {
+  async function setUp() {
+    dir = await mkdtemp(join(tmpdir(), 'core-switch-'))
+    const src = join(dir, 'in.bin')
+    const dst = join(dir, 'out.bin')
+    const input = new Uint8Array(16 * 1024 * 1024)
+    for (let i = 0; i < input.length; i++) input[i] = (i * 13 + 3) & 0xff
+    await writeFile(src, input)
+    const request: DownloadFileRequest = {
+      transferId: 't1',
+      fileId: 'f1',
+      path: '/in.bin',
+      name: 'in.bin',
+      size: input.length,
+      targetPath: dst
+    }
+
+    const connect = async (peerKey: string) => {
+      const [socketA, socketB] = socketPair()
+      const senderSide = PeerDrive.create(socketA)!
+      const receiverSide = PeerDrive.create(socketB)!
+      await senderSide.supported
+      let sentBytes = 0
+      return {
+        peerKey,
+        leave: () => receiverSide.destroy(),
+        sentBytes: () => sentBytes,
+        serve: () => {
+          senderSide
+            .serve(request.fileId, 'in.bin', src)
+            .catch((err) => console.info('the serving side stopped', err))
+        },
+        drive: () => ({
+          peerKey,
+          channel: receiverSide.session(request.fileId),
+          wrapWriter: (writer: ChunkWriter): ChunkWriter => ({
+            allocate: (size) => writer.allocate(size),
+            write: (offset, data) => {
+              sentBytes += data.length
+              return writer.write(offset, data)
+            },
+            finalize: () => writer.finalize(),
+            abort: () => writer.abort()
+          })
+        })
+      }
+    }
+    return { input, dst, request, connect }
+  }
+
+  it('goes on from the other source by itself and asks only for what is missing', async () => {
+    const { input, dst, request, connect } = await setUp()
+    const sender = await connect('sender')
+    const server = await connect('server')
+    const { callbacks, errors } = collect()
+    let left = false
+    callbacks.onFileStart = () => (left ? server : sender).serve()
+    callbacks.onFileProgress = () => {
+      if (left) return
+      left = true
+      sender.leave()
+    }
+
+    const [result] = await new TransferReceiver().downloadFiles([request], callbacks, async () =>
+      (left ? server : sender).drive()
+    )
+
+    expect(result.ok).toBe(true)
+    expect(errors).toEqual([])
+    expect(server.sentBytes()).toBeGreaterThan(0)
+    expect(server.sentBytes()).toBeLessThan(input.length)
+    expect(Buffer.from(await readFile(dst)).equals(Buffer.from(input))).toBe(true)
+  })
+
+  it('waits for the user when nobody else has the file', async () => {
+    const { request, connect } = await setUp()
+    const sender = await connect('sender')
+    const { callbacks, errors } = collect()
+    let left = false
+    callbacks.onFileStart = () => sender.serve()
+    callbacks.onFileProgress = () => {
+      left = true
+      sender.leave()
+    }
+
+    const [result] = await new TransferReceiver().downloadFiles([request], callbacks, async () => {
+      if (left) throw new PeerLostError()
+      return sender.drive()
+    })
+
+    expect(result.ok).toBe(false)
+    expect(errors).toHaveLength(1)
+    expect(errors[0].resumable).toBe(true)
   })
 })
 
@@ -150,9 +247,10 @@ describe('pausing one download', () => {
         callbacks.onFileProgress = () => receiver.pause(request.fileId)
       }
 
-      const [result] = await receiver.downloadFiles([request], callbacks, async () =>
-        receiverSide.session(request.fileId)
-      )
+      const [result] = await receiver.downloadFiles([request], callbacks, async () => ({
+        peerKey: 'sender',
+        channel: receiverSide.session(request.fileId)
+      }))
       return { result, errors }
     }
 
@@ -202,9 +300,10 @@ describe('target naming', () => {
         .serve(request.fileId, 'in.bin', src)
         .catch((err) => console.error('test setup failed', err))
     }
-    const [result] = await receiver.downloadFiles([request], callbacks, async () =>
-      receiverSide.session(request.fileId)
-    )
+    const [result] = await receiver.downloadFiles([request], callbacks, async () => ({
+      peerKey: 'sender',
+      channel: receiverSide.session(request.fileId)
+    }))
     return result
   }
 
@@ -281,7 +380,7 @@ describe('pausing a file that has not started yet', () => {
     const results = await receiver.downloadFiles(
       [make('f1'), make('f2')],
       callbacks,
-      async (file) => receiverSide.session(file.fileId)
+      async (file) => ({ peerKey: 'sender', channel: receiverSide.session(file.fileId) })
     )
 
     expect(started).toEqual(['f1'])
@@ -340,7 +439,7 @@ describe('losing the sender', () => {
     const results = await new TransferReceiver().downloadFiles(
       [request('f1')],
       callbacks,
-      async (file) => receiverSide.session(file.fileId)
+      async (file) => ({ peerKey: 'sender', channel: receiverSide.session(file.fileId) })
     )
 
     expect(results[0].ok).toBe(false)

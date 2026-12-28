@@ -1,4 +1,4 @@
-import { useTheme } from '@altersend/components'
+import { fontWeight, useTheme } from '@altersend/components'
 import { useTranslation } from '@altersend/locales'
 import { Image, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: '700',
+    fontWeight: fontWeight.fontWeightTitle,
     letterSpacing: -1.2,
     textAlign: 'center',
     maxWidth: 320,

@@ -31,7 +31,8 @@
     "add": "Ajouter",
     "showMore": "Afficher plus",
     "showLess": "Afficher moins",
-    "learnMore": "En savoir plus"
+    "learnMore": "En savoir plus",
+    "delete": "Supprimer"
   },
   "labels": {
     "settings": "Paramètres",
@@ -87,6 +88,11 @@
       "feedback": "Pas satisfait ? Envoyez un commentaire"
     },
     "releases": {
+      "v2_2_0": {
+        "title": "Vos fichiers peuvent désormais rester en ligne après la fermeture d’AlterSend",
+        "description": "Activez l’option au moment du partage. Vos fichiers peuvent être téléchargés pendant 7 jours maximum.",
+        "descriptionFree": "Activez l’option au moment du partage. Vos fichiers peuvent être téléchargés pendant 7 jours maximum. Elle est incluse dans Pro."
+      },
       "v2_1_0": {
         "support": {
           "title": "Aidez à faire vivre AlterSend",
@@ -137,7 +143,9 @@
   },
   "confirm": {
     "leaveShareSession": "Quitter mettra fin à votre session de partage active. Continuer ?",
-    "leaveReceiveSession": "Quitter mettra fin à votre session de réception active. Continuer ?"
+    "leaveReceiveSession": "Quitter mettra fin à votre session de réception active. Continuer ?",
+    "leaveUploadTitle": "Terminer la session ?",
+    "leaveUpload": "L’envoi de vos fichiers continue dans « Partagé ». Votre code et votre lien fonctionneront de nouveau ensuite."
   },
   "units": {
     "chars_one": "{{count}} caractère",
@@ -150,6 +158,18 @@
     "durationMinutesSeconds": "{{minutes}} min {{seconds}} s",
     "durationHours": "{{hours}} h",
     "durationHoursMinutes": "{{hours}} h {{minutes}} min"
+  },
+  "ago": {
+    "now": "à l’instant",
+    "minutes": "il y a {{count}} min",
+    "hours_one": "il y a {{count}} heure",
+    "hours_other": "il y a {{count}} heures",
+    "days_one": "il y a {{count}} jour",
+    "days_other": "il y a {{count}} jours",
+    "months_one": "il y a {{count}} mois",
+    "months_other": "il y a {{count}} mois",
+    "years_one": "il y a {{count}} an",
+    "years_other": "il y a {{count}} ans"
   },
   "backgroundTransfer": {
     "channelName": "Transferts de fichiers",
@@ -164,7 +184,9 @@
     "devicesReceived_other": "{{count}} appareils ont reçu · en attente",
     "sentTo": "Fichiers envoyés à {{device}}",
     "someDevice": "un appareil",
-    "received": "Fichiers reçus"
+    "received": "Fichiers reçus",
+    "keepingOnline": "Mise en ligne de vos fichiers",
+    "finishLink": "Ouvrez AlterSend pour terminer l’envoi"
   },
   "pushInvite": {
     "channel": "Fichiers entrants",

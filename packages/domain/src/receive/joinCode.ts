@@ -2,18 +2,48 @@ import { webAppUrl } from '../constants/links'
 import { formatFileSize, formatItemsCount } from '../format'
 import type { Translate } from '../i18n'
 
-export const JOIN_CODE_PATTERN = /^[a-fA-F0-9]{64}$/
+const JOIN_LINK_PATTERN = /(?:^|[^a-f0-9])([a-f0-9]{64})(?![a-f0-9])/i
+const LINK_EXPIRY_PATTERN = /[a-f0-9]{64}-([a-z0-9]{6,8})(?![a-z0-9])/i
+const EXPIRY_RADIX = 36
 
 export const JOIN_URL_SCHEME = 'altersend'
 
-export function buildJoinUrl(topic: string): string {
-  return `${JOIN_URL_SCHEME}://join/${topic}`
+export interface JoinLink {
+  topic: string
+  expiresAt: number | null
 }
 
-export function buildWebReceiveUrl(topic: string, baseUrl: string = webAppUrl): string {
+export function buildJoinCode(topic: string, expiresAt: number | null): string {
+  if (expiresAt === null) return topic
+  return `${topic}-${Math.floor(expiresAt / 1000).toString(EXPIRY_RADIX)}`
+}
+
+export function buildJoinUrl(topic: string, expiresAt: number | null = null): string {
+  return `${JOIN_URL_SCHEME}://join/${buildJoinCode(topic, expiresAt)}`
+}
+
+export function buildWebReceiveUrl(
+  topic: string,
+  baseUrl: string = webAppUrl,
+  expiresAt: number | null = null
+): string {
   let base = baseUrl || webAppUrl
   while (base.endsWith('/')) base = base.slice(0, -1)
-  return `${base}/r#${topic}`
+  return `${base}/r#${buildJoinCode(topic, expiresAt)}`
+}
+
+export function extractLinkExpiry(value: string): number | null {
+  const match = value.match(LINK_EXPIRY_PATTERN)
+  if (!match) return null
+  const expiresAt = parseInt(match[1], EXPIRY_RADIX) * 1000
+  return Number.isSafeInteger(expiresAt) ? expiresAt : null
+}
+
+export function parseJoinLink(value: string): JoinLink | null {
+  if (isPairUrl(value)) return null
+  const match = value.match(JOIN_LINK_PATTERN)
+  if (!match) return null
+  return { topic: match[1].toLowerCase(), expiresAt: extractLinkExpiry(value) }
 }
 
 export function buildPairUrl(topic: string): string {
@@ -22,10 +52,6 @@ export function buildPairUrl(topic: string): string {
 
 export function isPairUrl(value: string): boolean {
   return value.includes('://pair/')
-}
-
-export function isValidJoinCode(value: string): boolean {
-  return JOIN_CODE_PATTERN.test(value.trim())
 }
 
 export function extractJoinCode(value: string): string | null {

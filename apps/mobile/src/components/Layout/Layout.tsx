@@ -1,4 +1,4 @@
-import { useTheme } from '@altersend/components'
+import { fontWeight, useTheme } from '@altersend/components'
 import { useTranslation } from '@altersend/locales'
 import { PropsWithChildren } from 'react'
 import { View, StyleSheet, ScrollView, Platform } from 'react-native'
@@ -93,7 +93,11 @@ export const Layout = ({
       {noScroll ? (
         <View style={[styles.scrollView, styles.scrollContent]}>{children}</View>
       ) : (
-        <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps='handled'
+        >
           {children}
         </ScrollView>
       )}
@@ -132,7 +136,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 30,
-    fontWeight: '700',
+    fontWeight: fontWeight.fontWeightTitle,
     letterSpacing: -0.5,
     flex: 1
   },

@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native'
-import { Button, LinkRow, useTheme } from '@altersend/components'
+import { Button, LinkRow, fontWeight, useTheme } from '@altersend/components'
 import { MoreHorizontalIcon, PlusIcon, deviceIcon } from '@altersend/components/icons'
 import { useTranslation } from '@altersend/locales'
 import {
@@ -57,7 +57,7 @@ export default function DevicesScreen() {
               <LinkRow
                 key={peer.remoteDevicePubkey}
                 standalone
-                icon={<Icon size={16} color={c.colorTextSecondary} />}
+                icon={<Icon size={18} color={c.colorTextSecondary} />}
                 label={peer.displayName}
                 trailing={
                   <Button
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: fontWeight.fontWeightTitle,
     marginTop: 28,
     textAlign: 'center'
   },

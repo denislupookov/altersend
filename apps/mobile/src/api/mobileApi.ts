@@ -70,6 +70,8 @@ async function getWorkletArgs() {
   args.push(`--device-type=${isPad ? 'tablet' : 'phone'}`)
   const relayConfPubkey = process.env.EXPO_PUBLIC_RELAY_CONF_PUBKEY?.trim()
   if (relayConfPubkey) args.push(`--relay-conf-pubkey=${relayConfPubkey}`)
+  const seederPubkey = process.env.EXPO_PUBLIC_SEEDER_PUBKEY?.trim()
+  if (seederPubkey) args.push(`--seeder-pubkey=${seederPubkey}`)
   if (isRelayEnabled()) args.push('--relay-enabled')
 
   return args

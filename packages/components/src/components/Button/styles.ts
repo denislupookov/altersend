@@ -128,13 +128,13 @@ export const styles = css.create({
     backgroundColor: tokens.colorSurfaceSecondary
   },
   surface: {
-    backgroundColor: tokens.colorSurfacePrimary,
-    borderColor: tokens.colorBorderPrimary,
+    backgroundColor: tokens.colorAccentSubtle,
+    borderColor: 'transparent',
     color: tokens.colorTextPrimary,
     boxShadow: 'none',
     ':hover': {
-      backgroundColor: tokens.colorSurfaceSecondary,
-      borderColor: tokens.colorBorderStrong
+      backgroundColor: tokens.colorSurfaceTertiary,
+      borderColor: 'transparent'
     },
     ':focus-visible': {
       outline: 'none',
@@ -142,7 +142,7 @@ export const styles = css.create({
     }
   },
   surfacePressed: {
-    backgroundColor: tokens.colorSurfaceSecondary
+    backgroundColor: tokens.colorSurfaceTertiary
   },
   outline: {
     backgroundColor: tokens.colorBackgroundSubtle,

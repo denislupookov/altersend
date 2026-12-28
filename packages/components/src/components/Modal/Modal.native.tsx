@@ -1,6 +1,6 @@
 import { Modal as RNModal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { ArrowLeftIcon, CloseIcon } from '../../icons'
-import { radius, useTheme } from '../../theme'
+import { fontWeight, radius, useTheme } from '../../theme'
 import { withAlpha } from '../../theme/withAlpha'
 import { widthForSize } from './sizes'
 import type { ModalProps } from './types'
@@ -76,6 +76,6 @@ const styles = StyleSheet.create({
     paddingBottom: 12
   },
   headerText: { flex: 1, minWidth: 0 },
-  title: { fontSize: 16, fontWeight: '700' },
+  title: { fontSize: 16, fontWeight: fontWeight.fontWeightTitle },
   subtitle: { fontSize: 13, lineHeight: 18, marginTop: 2 }
 })

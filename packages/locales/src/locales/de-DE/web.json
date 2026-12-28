@@ -56,11 +56,13 @@
     "waitingBody": "Die Verbindung wurde unterbrochen. Sobald der Absender die Übertragung erneut öffnet, kannst du dort weitermachen.",
     "alreadySaved": "{{completed}} von {{total}} Dateien bereits gespeichert",
     "tryNow": "Jetzt versuchen",
-    "anotherCode": "Anderer Code"
+    "anotherCode": "Anderer Code",
+    "onlineTitle": "Verbindung verloren",
+    "onlineBody": "Prüfe deine Internetverbindung und mach dort weiter, wo du aufgehört hast."
   },
   "sendBack": {
     "title": "Dateien zurücksenden?",
-    "description": "Hol dir die AlterSend-App, um Dateien beliebiger Größe zu senden – Ende-zu-Ende-verschlüsselt, ohne Konto.",
+    "description": "Hol dir die AlterSend-App, um Dateien direkt an andere zu senden – Ende-zu-Ende-verschlüsselt, ohne Konto.",
     "maybeLater": "Vielleicht später"
   },
   "tooLarge": {

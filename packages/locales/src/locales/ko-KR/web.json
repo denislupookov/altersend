@@ -56,11 +56,13 @@
     "waitingBody": "연결이 끊겼습니다. 보낸 사람이 전송을 다시 열면 이어서 받을 수 있습니다.",
     "alreadySaved": "{{total}}개 중 {{completed}}개 저장됨",
     "tryNow": "지금 시도",
-    "anotherCode": "다른 코드"
+    "anotherCode": "다른 코드",
+    "onlineTitle": "연결이 끊겼습니다",
+    "onlineBody": "인터넷 연결을 확인한 뒤 이어서 받으세요."
   },
   "sendBack": {
     "title": "파일을 되보내시겠어요?",
-    "description": "AlterSend 앱을 받으면 크기 제한 없이 파일을 보낼 수 있습니다. 종단 간 암호화, 계정 불필요.",
+    "description": "AlterSend 앱을 받으면 누구에게나 파일을 바로 보낼 수 있습니다. 종단 간 암호화, 계정 불필요.",
     "maybeLater": "나중에"
   },
   "tooLarge": {

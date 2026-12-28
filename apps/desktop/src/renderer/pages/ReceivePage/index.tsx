@@ -2,6 +2,7 @@ import { Button, Spinner } from '@altersend/components'
 import { InfoIcon } from '@altersend/components/icons'
 import { useTranslation } from '@altersend/locales'
 import { TransferActionGroup, TransferCardFrame } from '../../components'
+import { openPaywall } from '../../components/PaywallWindow'
 import { openSettingsPanel } from '../../components/Settings'
 import { ConnectFailureActions } from './ConnectFailureActions'
 import { ConnectFailureView } from './ConnectFailureView'
@@ -27,6 +28,7 @@ export default function ReceivePage() {
   const { t } = useTranslation(['receive', 'common'])
   const connectionType = useTransferStore((s) => s.connectionType)
   const errorCode = useTransferStore((s) => s.errorCode)
+  const isOnlineLink = useTransferStore((s) => s.onlineUntil !== null)
   const isPro = useSubscriptionStore((s) => s.active)
 
   const downloads = useReceiveDownloads()
@@ -46,9 +48,10 @@ export default function ReceivePage() {
   const frameTitle = step === 'connecting' ? t('receive:page.join.title') : title
 
   const isRelay = connectionType === 'relay'
+  const openRelayInfo = () => (isPro ? openSettingsPanel('connection') : openPaywall())
   const connectedBadge = (
     <div
-      onClick={isRelay ? () => openSettingsPanel(isPro ? 'connection' : 'account') : undefined}
+      onClick={isRelay ? openRelayInfo : undefined}
       className={`inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-[12px] font-semibold text-success ${
         isRelay ? 'cursor-pointer transition-opacity hover:opacity-80' : ''
       }`}
@@ -127,7 +130,7 @@ export default function ReceivePage() {
     <TransferCardFrame
       description={step === 'join' ? '' : description}
       title={frameTitle}
-      badge={step === 'incoming_transfer' ? connectedBadge : undefined}
+      badge={step === 'incoming_transfer' && !isOnlineLink ? connectedBadge : undefined}
       headerRight={step === 'reconnecting' ? <Spinner size={18} /> : undefined}
       footer={renderFooter()}
     >

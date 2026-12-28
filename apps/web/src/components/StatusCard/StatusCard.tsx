@@ -40,7 +40,7 @@ export function StatusCard({
         </span>
 
         {title ? (
-          <p className='m-0 mt-4 text-[17px] font-semibold text-text-primary'>{title}</p>
+          <p className='m-0 mt-4 text-[17px] font-title text-text-primary'>{title}</p>
         ) : null}
 
         <p

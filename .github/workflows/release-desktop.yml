@@ -26,6 +26,7 @@ jobs:
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           RELAY_CONF_PUBKEY_HEX: ${{ secrets.RELAY_CONF_PUBKEY_HEX }}
+          SEEDER_PUBKEY: ${{ secrets.SEEDER_PUBKEY }}
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           VITE_DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
@@ -114,6 +115,7 @@ jobs:
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           RELAY_CONF_PUBKEY_HEX: ${{ secrets.RELAY_CONF_PUBKEY_HEX }}
+          SEEDER_PUBKEY: ${{ secrets.SEEDER_PUBKEY }}
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           VITE_DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
@@ -209,6 +211,7 @@ jobs:
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           RELAY_CONF_PUBKEY_HEX: ${{ secrets.RELAY_CONF_PUBKEY_HEX }}
+          SEEDER_PUBKEY: ${{ secrets.SEEDER_PUBKEY }}
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           VITE_DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
@@ -242,6 +245,7 @@ jobs:
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           RELAY_CONF_PUBKEY_HEX: ${{ secrets.RELAY_CONF_PUBKEY_HEX }}
+          SEEDER_PUBKEY: ${{ secrets.SEEDER_PUBKEY }}
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           VITE_DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 

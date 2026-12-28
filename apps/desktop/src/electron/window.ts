@@ -55,7 +55,7 @@ export async function createMainWindow(
     win.hide()
   })
 
-  const allowedPermissions = new Set(['media', 'clipboard-sanitized-write'])
+  const allowedPermissions = new Set(['media', 'clipboard-sanitized-write', 'notifications'])
   const { session } = win.webContents
   session.setPermissionRequestHandler((_wc, permission, callback) =>
     callback(allowedPermissions.has(permission))

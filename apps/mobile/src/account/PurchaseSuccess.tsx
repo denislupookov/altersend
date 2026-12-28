@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { AccountCodeCard, Button, SuccessBurst, useTheme } from '@altersend/components'
+import { AccountCodeCard, Button, SuccessBurst, fontWeight, useTheme } from '@altersend/components'
 import { CheckIcon } from '@altersend/components/icons'
+import { PLAN_NAME } from '@altersend/domain'
 import { useTranslation } from '@altersend/locales'
 import { ConfirmDialog, Layout } from '@/src/components'
 import { Text } from '@/src/components/ThemedText'
@@ -45,7 +46,9 @@ export function PurchaseSuccess({ model, onDismiss }: AccountPhaseProps) {
           icon={<CheckIcon size={38} color={c.colorBackground} />}
         />
         <Text style={[styles.title, { color: c.colorTextPrimary }]}>
-          {t('settings:account.successTitle')}
+          {t('settings:account.successTitle', {
+            plan: PLAN_NAME[model.account.tier ?? model.tier]
+          })}
         </Text>
       </View>
 
@@ -88,7 +91,7 @@ const styles = StyleSheet.create({
   celebration: { alignItems: 'center', marginTop: 8 },
   title: {
     fontSize: 28,
-    fontWeight: '700',
+    fontWeight: fontWeight.fontWeightTitle,
     letterSpacing: -0.5,
     marginTop: -28,
     textAlign: 'center'

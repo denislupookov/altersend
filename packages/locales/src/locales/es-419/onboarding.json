@@ -2,7 +2,7 @@
   "steps": {
     "welcome": {
       "title": "Envía cualquier archivo a quien quieras",
-      "description": "Cualquier tamaño, a cualquier lugar. Sin cuenta ni almacenamiento en la nube."
+      "description": "Sin cuenta. Cifrado de extremo a extremo."
     },
     "receive": {
       "title": "No necesitan una cuenta",
@@ -10,7 +10,11 @@
     },
     "private": {
       "title": "Directo de ti a ellos",
-      "description": "No se guarda nada en medio, así que mantén AlterSend abierto hasta que termine."
+      "description": "Los archivos van directo a ellos, así que mantén AlterSend abierto hasta que termine."
+    },
+    "keepOnline": {
+      "title": "Cierra AlterSend, los archivos siguen en línea",
+      "description": "Con Pro, activa “Mantener archivos en línea” al compartir. Se pueden descargar por hasta 7 días y no podemos leer tus archivos."
     },
     "network": {
       "title": "Funciona en cualquier red",

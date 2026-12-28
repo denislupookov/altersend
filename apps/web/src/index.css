@@ -31,6 +31,7 @@
   --font-weight-medium: var(--as-font-weight-medium);
   --font-weight-semibold: var(--as-font-weight-semibold);
   --font-weight-bold: var(--as-font-weight-bold);
+  --font-weight-title: var(--as-font-weight-title);
 
   --leading-tight: var(--as-line-height-tight);
   --leading-snug: var(--as-line-height-snug);

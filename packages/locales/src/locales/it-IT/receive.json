@@ -40,6 +40,11 @@
       "description": "Assicurati che AlterSend sia aperto sul suo dispositivo. Può richiedere fino a un minuto.",
       "label": "Ricerca"
     },
+    "searchingFiles": {
+      "title": "Ricerca dei file",
+      "description": "Di solito richiede pochi secondi.",
+      "label": "Ricerca"
+    },
     "reaching": {
       "title": "Mittente trovato",
       "description": "Creazione di una connessione sicura con il suo dispositivo…",
@@ -73,7 +78,7 @@
   },
   "form": {
     "codeLabel": "Codice di connessione",
-    "codePlaceholder": "Incolla il codice…",
+    "codePlaceholder": "Incolla il codice o il link…",
     "orPasteCode": "oppure incolla il codice di connessione"
   },
   "actions": {
@@ -187,6 +192,11 @@
       "label": "Relay occupato",
       "title": "Impossibile connettersi",
       "description": "La connessione diretta non è riuscita e il relay è occupato. Prova un'altra rete su uno dei dispositivi."
+    },
+    "offline": {
+      "label": "Nessuna rete",
+      "title": "Sei offline",
+      "description": "Controlla la connessione a Internet e riprova."
     }
   },
   "relayLimit": {
@@ -199,5 +209,11 @@
     "directVpn": "Oppure disattiva la VPN su entrambi",
     "directFree": "I trasferimenti diretti sono gratuiti e senza limiti.",
     "directOwnRelay": "Puoi anche usare un tuo relay, oppure disattivare il relay, nelle impostazioni del relay."
+  },
+  "link": {
+    "expiredLabel": "Scaduto",
+    "expiredTitle": "Questi file non sono più disponibili",
+    "goneTitle": "Questi file non sono più online",
+    "askAgain": "Chiedi al mittente di inviare di nuovo i file."
   }
 }

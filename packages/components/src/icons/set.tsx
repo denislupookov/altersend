@@ -14,6 +14,10 @@ import {
   ChevronsUpDown,
   Clipboard,
   ClipboardPaste,
+  Clock,
+  Cloud,
+  CloudCheck,
+  CloudOff,
   CloudUpload,
   Code,
   Copy,
@@ -85,6 +89,10 @@ export const ChevronDownIcon = adaptLucide(ChevronDown)
 export const ChevronRightIcon = adaptLucide(ChevronRight)
 export const ChevronUpIcon = adaptLucide(ChevronUp)
 export const ChevronsUpDownIcon = adaptLucide(ChevronsUpDown)
+export const ClockIcon = adaptLucide(Clock)
+export const CloudIcon = adaptLucide(Cloud)
+export const CloudCheckIcon = adaptLucide(CloudCheck)
+export const CloudOffIcon = adaptLucide(CloudOff)
 export const CloudUploadIcon = adaptLucide(CloudUpload)
 export const CodeIcon = adaptLucide(Code)
 export const ClipboardIcon = adaptLucide(Clipboard)

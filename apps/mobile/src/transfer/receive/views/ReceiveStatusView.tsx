@@ -6,9 +6,9 @@ import type { ConnectStatus } from '@altersend/domain'
 
 interface ReceiveStatusViewProps {
   status: ConnectStatus
-  illustration: React.ReactNode
-  aspectRatio: number
-  illustrationWidth: DimensionValue
+  illustration?: React.ReactNode
+  aspectRatio?: number
+  illustrationWidth?: DimensionValue
   footer?: React.ReactElement
 }
 
@@ -34,7 +34,9 @@ export function ReceiveStatusView({
       ]}
     >
       <View style={styles.body}>
-        <View style={{ width: illustrationWidth, aspectRatio }}>{illustration}</View>
+        {illustration ? (
+          <View style={{ width: illustrationWidth, aspectRatio }}>{illustration}</View>
+        ) : null}
         <StatusState {...status}>{children}</StatusState>
       </View>
 

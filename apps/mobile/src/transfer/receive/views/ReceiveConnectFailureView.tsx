@@ -7,6 +7,7 @@ import {
   getConnectFailureFix,
   getConnectFailureStatus,
   retryJoin,
+  useLinkEnd,
   useSubscriptionStore,
   useTransferStore,
   type ConnectFailureCode
@@ -29,10 +30,24 @@ export function ReceiveConnectFailureView({ code }: ReceiveConnectFailureViewPro
   const retryTopic = useTransferStore((s) => s.retryTopic)
   const status = getConnectFailureStatus(t, code)
   const fix = getConnectFailureFix(code, isPro)
+  const linkEnd = useLinkEnd(t, code)
 
   useEffect(() => {
     errorTap()
   }, [])
+
+  if (linkEnd) {
+    return (
+      <ReceiveStatusView
+        status={linkEnd}
+        footer={
+          <Button onClick={clearSession} size='lg' variant='secondary' width='full'>
+            {t('receive:actions.useAnotherCode')}
+          </Button>
+        }
+      />
+    )
+  }
 
   const footer = (
     <>

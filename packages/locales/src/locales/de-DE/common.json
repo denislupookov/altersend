@@ -31,7 +31,8 @@
     "add": "Hinzufügen",
     "showMore": "Mehr anzeigen",
     "showLess": "Weniger anzeigen",
-    "learnMore": "Mehr erfahren"
+    "learnMore": "Mehr erfahren",
+    "delete": "Löschen"
   },
   "labels": {
     "settings": "Einstellungen",
@@ -87,6 +88,11 @@
       "feedback": "Nicht zufrieden? Feedback senden"
     },
     "releases": {
+      "v2_2_0": {
+        "title": "Deine Dateien können jetzt online bleiben, auch wenn du AlterSend schließt",
+        "description": "Schalte es beim Teilen ein. Andere können bis zu 7 Tage lang herunterladen.",
+        "descriptionFree": "Schalte es beim Teilen ein. Andere können bis zu 7 Tage lang herunterladen. Es ist in Pro enthalten."
+      },
       "v2_1_0": {
         "support": {
           "title": "Hilf mit, AlterSend am Leben zu halten",
@@ -137,7 +143,9 @@
   },
   "confirm": {
     "leaveShareSession": "Durch das Verlassen wird Ihre aktive Freigabesitzung beendet. Weitermachen?",
-    "leaveReceiveSession": "Durch das Verlassen wird Ihre aktive Empfangssitzung beendet. Weitermachen?"
+    "leaveReceiveSession": "Durch das Verlassen wird Ihre aktive Empfangssitzung beendet. Weitermachen?",
+    "leaveUploadTitle": "Sitzung beenden?",
+    "leaveUpload": "Ihre Dateien werden unter „Geteilt“ weiter hochgeladen. Danach funktionieren Ihr Code und Link wieder."
   },
   "units": {
     "chars_one": "{{count}} Zeichen",
@@ -150,6 +158,18 @@
     "durationMinutesSeconds": "{{minutes}} Min. {{seconds}} Sek.",
     "durationHours": "{{hours}} Std.",
     "durationHoursMinutes": "{{hours}} Std. {{minutes}} Min."
+  },
+  "ago": {
+    "now": "gerade eben",
+    "minutes": "vor {{count}} Min.",
+    "hours_one": "vor {{count}} Stunde",
+    "hours_other": "vor {{count}} Stunden",
+    "days_one": "vor {{count}} Tag",
+    "days_other": "vor {{count}} Tagen",
+    "months_one": "vor {{count}} Monat",
+    "months_other": "vor {{count}} Monaten",
+    "years_one": "vor {{count}} Jahr",
+    "years_other": "vor {{count}} Jahren"
   },
   "backgroundTransfer": {
     "channelName": "Dateiübertragungen",
@@ -164,7 +184,9 @@
     "devicesReceived_other": "{{count}} Geräte haben empfangen · wartet",
     "sentTo": "Dateien an {{device}} gesendet",
     "someDevice": "ein Gerät",
-    "received": "Dateien empfangen"
+    "received": "Dateien empfangen",
+    "keepingOnline": "Ihre Dateien werden online gestellt",
+    "finishLink": "AlterSend öffnen, um das Hochladen abzuschließen"
   },
   "pushInvite": {
     "channel": "Eingehende Dateien",

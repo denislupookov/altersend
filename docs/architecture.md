@@ -50,7 +50,9 @@ The protocol layer, running entirely inside a **Bare worklet** (a lightweight JS
 - `worklet/transfer/drive.ts` — the `@altersend/drive` chunk channel over Protomux; the only transfer path
 - `worklet/transfer/control-channel.ts` — per-peer control messages (offers, requests, progress, cancel)
 - `worklet/transfer/sender.ts` / `receiver.ts` — sender describes files on disk and serves chunks from them; receiver opens a drive channel per file and writes chunks straight to the target
-- `worklet/transfer/topic-auth.ts` — the join-code proof (see [Topic authentication](#topic-authentication))
+- `worklet/transfer/topic-auth.ts` / `peer-auth.ts` — the join-code proof, and who has given it (see [Topic authentication](#topic-authentication))
+- `worklet/transfer/download-sources.ts` — whether a file comes from the sender or from its online copy, and the switch between them
+- `worklet/seed/seed-coordinator.ts` — uploading, resuming and deleting the online copy of a share
 - `worklet/relay/config.ts` / `conf.ts` — relay state + `relayThrough`; relay list from a signed DHT record (see [Relay fallback](#relay-fallback))
 - `worklet/relay/announce.ts` / `upgradeWebRelay.ts` — present a signed cap token to a relay (see [Relay fallback](#relay-fallback))
 - `worklet/identity/device-identity-store.ts` — the stable device keypair, sealed in the OS keychain (see [Pairing](#remembered-devices--pairing))
@@ -126,6 +128,22 @@ A browser can't speak the UDP-based DHT directly, so it tunnels DHT operations o
 
 Four dht-relays are available — `relay.altersend.com`, `relay-sg.altersend.com`, `relay-in.altersend.com` and `relay-us.altersend.com`. On startup the client opens a socket to all of them and keeps whichever connects first (`fastestRelay`), so it still connects if one is down. From there it looks up the sender's discovery key, connects, authenticates, and streams chunks into a browser download sink (`apps/web/src/transfer/relay.ts`). Relay hosts can be overridden in dev with `VITE_RELAY_URL`.
 
+## Files that stay online
+
+A sender with Pro can upload a share so it can be downloaded after the app is closed. The upload goes to a **seeder**: an always-on peer that stores ciphertext and serves it over the same drive protocol. The app dials it by public key. The default is AlterSend's own seeder (`DEFAULT_SEEDER_KEY` in `seed/config.ts`); a build can name another one with `SEEDER_PUBKEY`, passed on as `--seeder-pubkey`.
+
+- **What the seeder gets** — `discoveryKey(topic)`, the number of days (1 or 7), blob ids and sizes, and the encrypted blobs. Never the topic, which every key is derived from. It can see how many files there are, how big they are and when they are fetched. It cannot read the files, their names or text snippets.
+- **Files** — `transfer/crypto/` encrypts each file with AES-256-CTR under a key derived from the topic, the file id and a random salt. The sender keeps a BLAKE2b digest of every encrypted chunk.
+- **Manifest** — names, sizes, text snippets, salts, chunk digests and the expiry are sealed with ChaCha20-Poly1305 under a key derived from the topic (`seed/manifest.ts`). A manifest that doesn't open with the join code is ignored.
+- **Receiving** — the seeder can't answer the topic challenge, because it doesn't know the join code. Opening the manifest is what proves the offer came from someone who does, and each chunk is checked against its digest before it is written. The app prefers a live sender and switches to the seeder when the sender leaves. Once an upload is done, the sender tells everyone connected (`online-copy`), so they look the topic up again and find the seeder. The browser receiver runs the same code through `@altersend/core/seeded` and takes whichever of the two answers first.
+- **Sending side** — the sender recognizes the seeder only by the serving key it got over the upload connection, which is dialed by the configured public key, and doesn't list it as a device. A peer that merely claims to be one is treated like any other.
+- **Expiry** — the seeder deletes a share when it expires. The sender can delete it earlier, from the share screen or from the Shared list.
+- **Shared list** — the sending device keeps its own list of online links (topic, first file name, counts, size, expiry; nothing from text snippets) and drops entries as they expire. The seeder can't provide one, because it never learns the topics. Deleting works after the session has ended.
+- **Unfinished uploads** — until an upload is done, the sending device keeps what it needs to go on after a restart: the join code, the file paths, the text snippets and the salt (`seed/held-upload.ts`). The entry is removed when the upload is done, cancelled or a day old.
+- **Relay limits** — the seeder announces browser downloads of its links to the web relay, which lifts the free cap for whoever opens them.
+
+Anyone who knows the discovery key can fetch the ciphertext, so the encryption protects the files, not the reachability of the topic.
+
 ## Remembered devices & pairing
 
 You can **pair** devices you trust to send to them later without a code. This lives in the worklet (`peers/*` + `identity/`) across three Hyperswarm instances:
@@ -140,7 +158,7 @@ You can **pair** devices you trust to send to them later without a code. This li
 - **Pairing** — the QR opens a pairing swarm on a fresh topic; both sides exchange a signed `pairing-info` (pubkey + name, signed over the noise handshake so it can't be relayed) and vote to remember each other, deriving a shared rendezvous topic. A live transfer peer can pair via the "Pair" button (`RememberCoordinator`).
 - **Discovery & invites** — the discovery swarm uses the device keypair, firewalled to remembered pubkeys, keeping background links to paired devices. To send without a code you "invite" one: the worklet joins its rendezvous topic and sends an invite it can accept.
 - **Recognition (privacy)** — to badge an already-paired peer without revealing identity, each side sends only a **signature** over the handshake (no pubkey/name); the receiver matches it against its own remembered devices. A non-paired peer learns nothing.
-- **Persistence** — a transfer keeps nothing on disk beyond the file being written and its per-topic keypair; device identity and the remembered-peer list persist.
+- **Persistence** — a transfer between two devices keeps nothing on disk beyond the file being written and its per-topic keypair; device identity and the remembered-peer list persist. Shares that [stay online](#files-that-stay-online) keep a little more.
 
 ## IPC bridge (desktop)
 

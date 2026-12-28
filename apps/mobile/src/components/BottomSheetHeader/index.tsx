@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native'
-import { useTheme } from '@altersend/components'
+import { fontWeight, useTheme } from '@altersend/components'
 import { useTranslation } from '@altersend/locales'
 import { IconButton } from '../IconButton'
 import { Text } from '../ThemedText'
@@ -37,6 +37,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   backSlot: { marginRight: 16 },
   titleGroup: { flex: 1, marginRight: 8 },
-  title: { fontSize: 18, fontWeight: '700' },
+  title: { fontSize: 18, fontWeight: fontWeight.fontWeightTitle },
   subtitle: { fontSize: 13, marginTop: 2 }
 })

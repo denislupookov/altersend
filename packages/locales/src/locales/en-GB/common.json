@@ -31,7 +31,8 @@
     "add": "Add",
     "showMore": "Show more",
     "showLess": "Show less",
-    "learnMore": "Learn more"
+    "learnMore": "Learn more",
+    "delete": "Delete"
   },
   "labels": {
     "settings": "Settings",
@@ -87,6 +88,11 @@
       "feedback": "Not happy? Send feedback"
     },
     "releases": {
+      "v2_2_0": {
+        "title": "Your files can now stay online after you close AlterSend",
+        "description": "Turn it on when you share. People can download for up to 7 days.",
+        "descriptionFree": "Turn it on when you share. People can download for up to 7 days. It comes with Pro."
+      },
       "v2_1_0": {
         "support": {
           "title": "Help keep AlterSend alive",
@@ -137,7 +143,9 @@
   },
   "confirm": {
     "leaveShareSession": "Leaving will end your active share session. Continue?",
-    "leaveReceiveSession": "Leaving will end your active receive session. Continue?"
+    "leaveReceiveSession": "Leaving will end your active receive session. Continue?",
+    "leaveUploadTitle": "End session?",
+    "leaveUpload": "Your files keep uploading in Shared. Your code and link work again when that's done."
   },
   "units": {
     "chars_one": "{{count}} char",
@@ -150,6 +158,18 @@
     "durationMinutesSeconds": "{{minutes}}m {{seconds}}s",
     "durationHours": "{{hours}}h",
     "durationHoursMinutes": "{{hours}}h {{minutes}}m"
+  },
+  "ago": {
+    "now": "just now",
+    "minutes": "{{count}} min ago",
+    "hours_one": "{{count}} hour ago",
+    "hours_other": "{{count}} hours ago",
+    "days_one": "{{count}} day ago",
+    "days_other": "{{count}} days ago",
+    "months_one": "{{count}} month ago",
+    "months_other": "{{count}} months ago",
+    "years_one": "{{count}} year ago",
+    "years_other": "{{count}} years ago"
   },
   "backgroundTransfer": {
     "channelName": "File transfers",
@@ -164,7 +184,9 @@
     "devicesReceived_other": "{{count}} devices received · waiting",
     "sentTo": "Files sent to {{device}}",
     "someDevice": "a device",
-    "received": "Files received"
+    "received": "Files received",
+    "keepingOnline": "Keeping your files online",
+    "finishLink": "Open AlterSend to finish uploading"
   },
   "pushInvite": {
     "channel": "Incoming files",

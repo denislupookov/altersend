@@ -2,7 +2,7 @@
   "steps": {
     "welcome": {
       "title": "任何檔案，傳給任何人",
-      "description": "任意大小，隨時隨地。無需帳號，不用雲端儲存。"
+      "description": "無需帳號。端對端加密。"
     },
     "receive": {
       "title": "對方無需帳號",
@@ -10,7 +10,11 @@
     },
     "private": {
       "title": "從你直接到對方",
-      "description": "中間不儲存任何內容，所以請保持 AlterSend 開啟直到完成。"
+      "description": "檔案會直接傳給對方，所以請保持 AlterSend 開啟直到完成。"
+    },
+    "keepOnline": {
+      "title": "關閉 AlterSend，檔案仍在線",
+      "description": "使用 Pro，分享時開啟「讓檔案保持在線」。檔案最長可供下載 7 天，我們無法讀取你的檔案。"
     },
     "network": {
       "title": "任何網路都能用",

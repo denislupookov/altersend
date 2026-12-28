@@ -40,6 +40,11 @@
       "description": "Stellen Sie sicher, dass AlterSend auf dem anderen Gerät geöffnet ist. Das kann bis zu einer Minute dauern.",
       "label": "Suche läuft"
     },
+    "searchingFiles": {
+      "title": "Dateien werden gesucht",
+      "description": "Das dauert meist nur wenige Sekunden.",
+      "label": "Suche läuft"
+    },
     "reaching": {
       "title": "Absender gefunden",
       "description": "Sichere Verbindung zum anderen Gerät wird aufgebaut …",
@@ -73,7 +78,7 @@
   },
   "form": {
     "codeLabel": "Verbindungscode",
-    "codePlaceholder": "Code einfügen…",
+    "codePlaceholder": "Code oder Link einfügen…",
     "orPasteCode": "oder Verbindungscode einfügen"
   },
   "actions": {
@@ -187,6 +192,11 @@
       "label": "Relay ausgelastet",
       "title": "Verbindung fehlgeschlagen",
       "description": "Eine direkte Verbindung hat nicht funktioniert und das Relay ist ausgelastet. Versuchen Sie es auf einem der Geräte mit einem anderen Netzwerk."
+    },
+    "offline": {
+      "label": "Kein Internet",
+      "title": "Sie sind offline",
+      "description": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut."
     }
   },
   "relayLimit": {
@@ -199,5 +209,11 @@
     "directVpn": "Oder schalten Sie auf beiden das VPN aus",
     "directFree": "Direkte Übertragungen sind kostenlos und unbegrenzt.",
     "directOwnRelay": "Sie können auch Ihr eigenes Relay betreiben oder das Relay in den Relay-Einstellungen ausschalten."
+  },
+  "link": {
+    "expiredLabel": "Abgelaufen",
+    "expiredTitle": "Diese Dateien sind nicht mehr verfügbar",
+    "goneTitle": "Diese Dateien sind nicht mehr online",
+    "askAgain": "Bitten Sie den Absender, die Dateien erneut zu senden."
   }
 }

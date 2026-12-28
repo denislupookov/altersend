@@ -100,6 +100,9 @@ export const styles = css.create({
     height: tokens.space9,
     borderRadius: tokens.radiusMd
   },
+  iconBoxStandalone: {
+    backgroundColor: tokens.colorAccentSubtle
+  },
   iconBoxCustom: (backgroundColor: string) => ({
     backgroundColor
   }),
@@ -159,6 +162,7 @@ export const styles = css.create({
     whiteSpace: 'nowrap',
     fontFamily: fontTokens.fontFamilySans,
     fontSize: tokens.fontSizeSm,
+    fontVariant: 'tabular-nums',
     lineHeight: tokens.lineHeightNormal
   },
   subtitleWrap: {
@@ -199,6 +203,7 @@ export const styles = css.create({
     color: tokens.colorTextMuted,
     fontFamily: fontTokens.fontFamilySans,
     fontSize: tokens.fontSizeSm,
+    fontVariant: 'tabular-nums',
     lineHeight: tokens.lineHeightNormal,
     whiteSpace: 'nowrap'
   },
@@ -222,6 +227,7 @@ export const styles = css.create({
     color: tokens.colorTextSecondary,
     fontFamily: fontTokens.fontFamilySans,
     fontSize: tokens.fontSizeSm,
+    fontVariant: 'tabular-nums',
     lineHeight: tokens.lineHeightNormal
   },
   statusLabelMuted: {

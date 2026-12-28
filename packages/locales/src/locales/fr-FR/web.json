@@ -56,11 +56,13 @@
     "waitingBody": "La connexion a été interrompue. Dès qu’il rouvre le transfert, reprenez où vous en étiez.",
     "alreadySaved": "{{completed}} sur {{total}} fichiers déjà enregistrés",
     "tryNow": "Réessayer",
-    "anotherCode": "Autre code"
+    "anotherCode": "Autre code",
+    "onlineTitle": "Connexion perdue",
+    "onlineBody": "Vérifiez votre connexion Internet, puis reprenez où vous en étiez."
   },
   "sendBack": {
     "title": "Envoyer des fichiers en retour ?",
-    "description": "Téléchargez l’app AlterSend pour envoyer des fichiers de toute taille — chiffrés de bout en bout, sans compte.",
+    "description": "Téléchargez l’app AlterSend pour envoyer des fichiers directement à n’importe qui — chiffrés de bout en bout, sans compte.",
     "maybeLater": "Plus tard"
   },
   "tooLarge": {

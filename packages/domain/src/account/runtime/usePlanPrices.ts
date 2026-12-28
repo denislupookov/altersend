@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
-import { pricesFrom, type PlanOffer, type PlanPrices } from '../core'
+import { pricesFrom, toPlanTier, type PlanOffer, type TierPrices } from '../core'
 import type { PurchaseAdapter } from '../ports'
 import type { AccountClient } from '../transport'
+
+const lastLoaded = new WeakMap<AccountClient, TierPrices>()
 
 export function usePlanPrices(
   client: AccountClient,
   purchases?: PurchaseAdapter,
   storeRequested = true
-): PlanPrices {
-  const [prices, setPrices] = useState<PlanPrices>({})
+): TierPrices {
+  const [prices, setPrices] = useState<TierPrices>(() => lastLoaded.get(client) ?? {})
 
   useEffect(() => {
     if (purchases && !storeRequested) return
@@ -19,12 +21,18 @@ export function usePlanPrices(
       if (purchases) return purchases.offers()
 
       const listed = await client.prices()
-      return listed.map((price) => ({ plan: price.plan, price: price.formatted }))
+      return listed.map(({ tier, plan, formatted }) => ({
+        tier: toPlanTier(tier),
+        plan,
+        price: formatted
+      }))
     }
 
     load()
       .then((offers) => {
-        if (!cancelled) setPrices(pricesFrom(offers))
+        const loaded = pricesFrom(offers)
+        lastLoaded.set(client, loaded)
+        if (!cancelled) setPrices(loaded)
       })
       .catch((err) => console.warn('[account] loading prices failed', err))
 

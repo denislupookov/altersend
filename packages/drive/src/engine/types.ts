@@ -62,7 +62,6 @@ export interface CompleteMessage {
 export interface AckMessage {
   type: 'ack'
   transferId: string
-  savedTo: string
 }
 
 export interface CancelMessage {

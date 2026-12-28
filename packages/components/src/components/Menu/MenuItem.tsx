@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { html } from 'react-strict-dom'
-import { ChevronRightIcon } from '../../icons'
+import { onPressKey } from '../../hooks/pressKey'
 import { usePressState } from '../../hooks/usePressState'
 import { useTheme } from '../../theme'
+import { RowChevron } from '../RowChevron'
 import { styles } from './styles'
 
 const ROW_PADDING = 16
@@ -23,6 +24,8 @@ export interface MenuItemProps {
   value?: string
   trailing?: ReactNode
   chevron?: boolean
+  highlighted?: boolean
+  rounded?: boolean
   tone?: 'default' | 'danger'
   onPress?: () => void
   isLast?: boolean
@@ -38,6 +41,8 @@ export function MenuItem({
   value,
   trailing,
   chevron = true,
+  highlighted = false,
+  rounded = false,
   tone = 'default',
   onPress,
   isLast = false,
@@ -49,8 +54,7 @@ export function MenuItem({
 
   const renderTrailing = (): ReactNode => {
     if (trailing !== undefined) return trailing
-    if (interactive && chevron)
-      return <ChevronRightIcon size={16} color={theme.colors.colorTextMuted} />
+    if (interactive && chevron) return <RowChevron />
     return null
   }
 
@@ -62,10 +66,13 @@ export function MenuItem({
         {...(interactive ? pressHandlers : {})}
         aria-disabled={disabled || undefined}
         onClick={disabled ? undefined : onPress}
+        onKeyDown={onPressKey(interactive ? onPress : undefined)}
         role={interactive ? 'button' : undefined}
         style={[
           styles.item,
+          rounded && styles.itemRounded,
           interactive && styles.itemPressable,
+          highlighted && styles.itemHighlighted,
           interactive &&
             isPressed &&
             ({ backgroundColor: theme.colors.colorSurfacePrimary } as never)

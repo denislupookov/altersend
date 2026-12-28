@@ -10,6 +10,7 @@ final class ContinuedTransferTask {
   private var submitted = false
   var onExpire: (() -> Void)?
   var onAttach: (() -> Void)?
+  var onRefuse: (() -> Void)?
 
   var isRunning: Bool {
     task != nil
@@ -43,6 +44,7 @@ final class ContinuedTransferTask {
     } catch {
       submitted = false
       NSLog("TransferService: continued task submit failed: \(error.localizedDescription)")
+      onRefuse?()
     }
   }
 
@@ -81,6 +83,7 @@ final class ContinuedTransferTask {
     onAttach?()
 
     continued.expirationHandler = { [weak self] in
+      BackgroundAssertion.wrapUp()
       continued.setTaskCompleted(success: false)
       self?.task = nil
       self?.submitted = false

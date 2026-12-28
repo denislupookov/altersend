@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
-import { Button, Input, useTheme } from '@altersend/components'
+import { Button, Input, fontWeight, useTheme } from '@altersend/components'
 import { ClipboardIcon } from '@altersend/components/icons'
 import { useTranslation } from '@altersend/locales'
 import { ACCOUNT_CODE_DISPLAY_LENGTH } from '@altersend/domain'
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   title: {
     flexShrink: 1,
     fontSize: 30,
-    fontWeight: '700',
+    fontWeight: fontWeight.fontWeightTitle,
     letterSpacing: -0.6,
     marginTop: 32,
     marginBottom: 6

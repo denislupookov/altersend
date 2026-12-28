@@ -16,6 +16,7 @@ import { command, flag, sloppy } from 'paparam'
 import { createRequire } from 'module'
 import { getAppPath, getWorkerClientPath, getWorkerEntryPath } from './workerPaths.js'
 import { RELAY_CONF_PUBKEY_HEX } from './relay-conf-pubkey.gen.js'
+import { SEEDER_PUBKEY } from './seeder-pubkey.gen.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -212,6 +213,7 @@ export function createDesktopRuntime({ broadcast }: { broadcast: Broadcast }): D
       `--identity=${identityRoot}`,
       '--device-type=desktop',
       ...(RELAY_CONF_PUBKEY_HEX ? [`--relay-conf-pubkey=${RELAY_CONF_PUBKEY_HEX}`] : []),
+      ...(SEEDER_PUBKEY ? [`--seeder-pubkey=${SEEDER_PUBKEY}`] : []),
       ...cliArgs.filter((arg) => arg.startsWith('--relay-')),
       ...args
     ])

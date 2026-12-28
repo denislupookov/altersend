@@ -3,6 +3,7 @@ import {
   pushRateSample,
   setBackgroundTransferActive,
   transferStore,
+  useLinksStore,
   type RateSample,
   type TransferActivity,
   type TransferSessionState
@@ -12,6 +13,7 @@ import {
   isTransferServiceAvailable,
   notifyTransferCompleted,
   onTransferServiceStopped,
+  requestLinkNotifications,
   setTransferServiceTransferring,
   startTransferService,
   stopTransferService,
@@ -27,6 +29,7 @@ import {
   getChannelName,
   type CompletionNotification
 } from './backgroundTransferNotification'
+import { pauseUploadInBackground, watchBackgroundRefusals } from './backgroundUpload'
 
 const MIN_UPDATE_INTERVAL_MS = 200
 const RATE_REFRESH_INTERVAL_MS = 1000
@@ -51,6 +54,17 @@ let session: TransferSession | null = null
 
 const report = (context: string) => captureIn(`backgroundTransferService.${context}`)
 
+function isMovingFiles({ phase }: TransferActivity): boolean {
+  return phase === 'transferring' || phase === 'uploading'
+}
+
+function prepareFor(activity: TransferActivity): void {
+  setTransferServiceTransferring(isMovingFiles(activity)).catch(report('setTransferring'))
+  if (activity.phase === 'uploading') {
+    requestLinkNotifications().catch(report('linkNotifications'))
+  }
+}
+
 function begin(activity: TransferActivity, now: number): void {
   const current: TransferSession = {
     lastUpdatedAt: now,
@@ -64,7 +78,7 @@ function begin(activity: TransferActivity, now: number): void {
   setBackgroundTransferActive(true)
   mobileApi.resumeWorklet()
 
-  setTransferServiceTransferring(activity.phase === 'transferring').catch(report('setTransferring'))
+  prepareFor(activity)
   requestNotificationPermission().catch(report('permission'))
 
   startTransferService(
@@ -78,22 +92,23 @@ function begin(activity: TransferActivity, now: number): void {
 
 function shouldRepaint(current: TransferSession, activity: TransferActivity, now: number): boolean {
   if (statusOf(activity) !== current.lastStatus) return true
-  if (activity.phase !== 'transferring') return false
+  if (!isMovingFiles(activity)) return false
 
   const elapsed = now - current.lastUpdatedAt
   if (elapsed < MIN_UPDATE_INTERVAL_MS) return false
   return activity.percent !== current.lastPercent || elapsed >= RATE_REFRESH_INTERVAL_MS
 }
 
-function syncWakeLock(current: TransferSession, activity: TransferActivity): void {
+function syncPhase(current: TransferSession, activity: TransferActivity): void {
   if (activity.phase === current.lastPhase) return
 
   current.lastPhase = activity.phase
-  setTransferServiceTransferring(activity.phase === 'transferring').catch(report('setTransferring'))
+  current.samples = []
+  prepareFor(activity)
 }
 
 function update(current: TransferSession, activity: TransferActivity, now: number): void {
-  syncWakeLock(current, activity)
+  syncPhase(current, activity)
 
   current.lastUpdatedAt = now
   current.lastStatus = statusOf(activity)
@@ -140,7 +155,7 @@ function end(): void {
 
 function evaluate(now: number): void {
   const state = transferStore.getState()
-  const activity = getTransferActivity(state)
+  const activity = getTransferActivity(state, useLinksStore.getState().uploads)
   const current = session
 
   if (!current) {
@@ -164,16 +179,27 @@ export function startBackgroundTransferService(): () => void {
   started = true
 
   const unsubscribeStore = transferStore.subscribe(() => evaluate(Date.now()))
+  const unsubscribeLinks = useLinksStore.subscribe((state, before) => {
+    if (state.uploads !== before.uploads) evaluate(Date.now())
+  })
   const appStateSubscription = AppState.addEventListener('change', () => evaluate(Date.now()))
   const unsubscribeService = onTransferServiceStopped(() => {
-    if (session) end()
+    if (!session) return
+    pauseUploadInBackground()
+      .catch(report('pauseUpload'))
+      .finally(() => {
+        if (session) end()
+      })
   })
+  const unsubscribeRefusals = watchBackgroundRefusals()
 
   return () => {
     started = false
     unsubscribeStore()
+    unsubscribeLinks()
     appStateSubscription.remove()
     unsubscribeService()
+    unsubscribeRefusals()
     if (session) end()
   }
 }

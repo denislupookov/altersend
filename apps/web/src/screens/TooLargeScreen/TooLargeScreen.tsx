@@ -1,20 +1,20 @@
 import { useTheme } from '@altersend/components'
 import { AlertCircleIcon } from '@altersend/components/icons'
-import { buildJoinUrl } from '@altersend/domain'
+import { buildJoinUrl, type JoinLink } from '@altersend/domain'
 import { useTranslation } from '@altersend/locales'
 import { ScreenIntro, StatusCard } from '../../components'
 
 export interface TooLargeScreenProps {
-  code: string
+  link: JoinLink
   onReset: () => void
 }
 
-export function TooLargeScreen({ code, onReset }: TooLargeScreenProps) {
+export function TooLargeScreen({ link, onReset }: TooLargeScreenProps) {
   const { t } = useTranslation(['web', 'common'])
   const { theme } = useTheme()
 
   const openInApp = () => {
-    window.location.href = buildJoinUrl(code)
+    window.location.href = buildJoinUrl(link.topic, link.expiresAt)
   }
 
   return (

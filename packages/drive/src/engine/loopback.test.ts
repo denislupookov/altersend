@@ -319,6 +319,39 @@ describe('receiver robustness', () => {
 })
 
 describe('resume', () => {
+  it('never tells the sender where the file is saved', async () => {
+    const start = {
+      type: 'start',
+      transferId: 't',
+      name: 'f',
+      size: 0,
+      chunkSize: CHUNK_64K
+    } as const
+    const folder = join(dir, 'private-folder')
+    await writeFile(join(dir, 'taken'), 'x')
+
+    const finished = controlledChannel()
+    const receiver = new ReceiverSession(
+      new DiskWriter(join(folder, 'dst.bin')),
+      finished.channel,
+      { transferId: 't' }
+    )
+    finished.deliverMessage(start)
+    finished.deliverMessage({ type: 'complete', transferId: 't' })
+    await receiver.receive()
+    expect(finished.sent.at(-1)).toEqual({ type: 'ack', transferId: 't' })
+
+    const failed = controlledChannel()
+    const blocked = new ReceiverSession(
+      new DiskWriter(join(dir, 'taken', 'dst.bin')),
+      failed.channel,
+      { transferId: 't' }
+    )
+    failed.deliverMessage(start)
+    await expect(blocked.receive()).rejects.toThrow(dir)
+    expect(failed.sent.at(-1)).toEqual({ type: 'cancel', transferId: 't' })
+  })
+
   it('requests only the missing chunks on the second run', async () => {
     const input = pseudoRandom(200 * 1024)
     const dst = join(dir, 'dst.bin')

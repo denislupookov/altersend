@@ -21,8 +21,8 @@ export function StepView({ step }: StepViewProps) {
         {step.video ? (
           <DemoVideo poster={screen} video={step.video} />
         ) : (
-          <div className='absolute inset-x-0 top-7 flex justify-center'>
-            <MacWindow src={screen} />
+          <div className='absolute inset-0 flex items-start justify-center [container-type:size]'>
+            <MacWindow src={screen} visiblePart={step.visiblePart} />
           </div>
         )}
       </VisualCard>

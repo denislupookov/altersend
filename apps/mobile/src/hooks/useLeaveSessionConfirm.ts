@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigation } from 'expo-router'
 import { usePreventRemove } from 'expo-router/react-navigation'
-import { getLeaveSessionMessage, useTransferStore } from '@altersend/domain'
+import { canLeaveSessionNow, useLeaveCopy } from '@altersend/domain'
 import { useTranslation } from '@altersend/locales'
 import type { ConfirmDialogProps } from '@/src/components/ConfirmDialog'
 
@@ -10,8 +10,7 @@ export const USER_BACK_ACTIONS = new Set(['GO_BACK', 'POP'])
 export function useLeaveSessionConfirm(onLeave: () => void) {
   const { t } = useTranslation(['common'])
   const navigation = useNavigation()
-  const role = useTransferStore((s) => s.role)
-  const [message, setMessage] = useState('')
+  const copy = useLeaveCopy(t)
   const [open, setOpen] = useState(false)
 
   usePreventRemove(true, ({ data }) => {
@@ -20,20 +19,19 @@ export function useLeaveSessionConfirm(onLeave: () => void) {
       return
     }
 
-    if (role === null) {
+    if (canLeaveSessionNow()) {
       onLeave()
       return
     }
 
-    setMessage(getLeaveSessionMessage(t, role))
     setOpen(true)
   })
 
   const leaveDialog: ConfirmDialogProps = {
     open,
-    title: t('common:actions.endSession'),
-    message,
-    confirmLabel: t('common:actions.continue'),
+    title: copy.title,
+    message: copy.message,
+    confirmLabel: copy.confirm,
     cancelLabel: t('common:actions.cancel'),
     onConfirm: () => {
       setOpen(false)
