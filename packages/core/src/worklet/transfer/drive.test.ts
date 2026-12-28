@@ -100,7 +100,9 @@ describe('PeerDrive', () => {
       name: 'out.bin'
     })
 
-    const [savedTo] = await Promise.all([receiver.receive(), sender.start()])
+    const [savedTo] = await Promise.all([receiver.receive(), sender.start()]).finally(() =>
+      sender.close()
+    )
 
     expect(savedTo).toBe(dst)
     expect(Buffer.from(await readFile(dst)).equals(Buffer.from(input))).toBe(true)
@@ -123,7 +125,7 @@ describe('PeerDrive', () => {
         transferId: id,
         name: `out-${i}.bin`
       })
-      return Promise.all([receiver.receive(), sender.start()])
+      return Promise.all([receiver.receive(), sender.start()]).finally(() => sender.close())
     })
 
     await Promise.all(transfers)
@@ -292,7 +294,7 @@ describe('PeerDrive free relay pacing', () => {
       transferId: 'f',
       name: 'in.bin'
     })
-    await Promise.all([receiver.receive(), sender.start()])
+    await Promise.all([receiver.receive(), sender.start()]).finally(() => sender.close())
 
     return take.mock.calls.reduce((total, [bytes]) => total + bytes, 0)
   }
