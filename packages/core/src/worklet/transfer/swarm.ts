@@ -14,8 +14,10 @@ import {
   wantsRelay
 } from '../relay/config'
 import { attachRelayDial } from '../relay/announce'
+import type { NetworkNode } from '../relay/networkCheck'
 import { whenOfficialRelaysKnown, whenRelayConfReady } from '../relay/conf'
 import { ConnectProgress, watchDialOpen, type ConnectProgressState } from './connect-progress'
+import { TopicSearch } from './topic-search'
 import { remoteHostOf } from './utils'
 
 type ConnectionType = 'direct' | 'relay' | 'own-relay'
@@ -63,6 +65,7 @@ export class TransferSwarm {
   private hostedTopicHex: string | null
   private joinedAny: boolean
   private readonly progress: ConnectProgress
+  private readonly search: TopicSearch
 
   constructor(callbacks: TransferSwarmCallbacks, options: TransferSwarmOptions = {}) {
     this.identityStore = options.identityStore ?? null
@@ -72,6 +75,10 @@ export class TransferSwarm {
     this.hostedTopicHex = null
     this.joinedAny = false
     this.swarm = null
+    this.search = new TopicSearch(
+      () => this.swarm?.topics() ?? [],
+      () => this.peerCount > 0
+    )
     this.progress = new ConnectProgress(
       (progress) => this.callbacks.onConnectProgress?.(progress),
       relayUsable
@@ -227,7 +234,12 @@ export class TransferSwarm {
     })
   }
 
+  lookAgain(): void {
+    this.search.lookNow()
+  }
+
   async suspendTransport(): Promise<void> {
+    this.search.stop()
     this.joinedAny = false
     this.progress.reset()
 
@@ -262,6 +274,7 @@ export class TransferSwarm {
     }
     const topic = b4a.from(topicHex, 'hex')
     this.joinTopic(topic)
+    this.search.start()
   }
 
   private async swapKeyPair(keyPair: NoiseKeyPair): Promise<void> {
@@ -312,6 +325,10 @@ export class TransferSwarm {
     return this.getSession(peerKey)?.handshakeHash ?? null
   }
 
+  get networkNode(): NetworkNode | null {
+    return this.swarm?.dht ?? null
+  }
+
   get peerCount(): number {
     return this.peerSessions.size
   }
@@ -321,6 +338,7 @@ export class TransferSwarm {
   }
 
   async destroy(): Promise<void> {
+    this.search.stop()
     for (const conn of this.peerSessions.keys()) {
       try {
         conn.destroy()

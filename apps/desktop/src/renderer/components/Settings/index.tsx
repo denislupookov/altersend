@@ -17,14 +17,16 @@ import { DevicesSection } from './sections/DevicesSection'
 import { GeneralSection } from './sections/GeneralSection'
 import { LanguageSection } from './sections/LanguageSection'
 import { ConnectionSection } from './sections/ConnectionSection'
-import { AccountRoute } from './sections/AccountRoute'
+import { ActiveAccountSection } from './sections/ActiveAccountSection'
 import { FeedbackSection } from './sections/FeedbackSection'
 import { AboutSection } from './sections/AboutSection'
+import { openPaywall } from '../PaywallWindow'
+import { subscribeOpenLinks } from '../../lifecycle/linksControl'
 import { subscribeOpenSettings, type SettingsSection } from './settingsControl'
 
 export { openSettingsPanel } from './settingsControl'
 
-function renderSection(section: SettingsSection, version: string) {
+function renderSection(section: SettingsSection, version: string, onGetPlan: () => void) {
   switch (section) {
     case 'devices':
       return <DevicesSection />
@@ -35,7 +37,7 @@ function renderSection(section: SettingsSection, version: string) {
     case 'connection':
       return <ConnectionSection />
     case 'account':
-      return <AccountRoute />
+      return <ActiveAccountSection onGetPlan={onGetPlan} />
     case 'feedback':
       return <FeedbackSection version={version} />
     case 'about':
@@ -64,8 +66,9 @@ export function Settings({ version }: { version: string }) {
   const { t } = useTranslation(['settings', 'common'])
   const [open, setOpen] = useState(false)
   const [section, setSection] = useState<SettingsSection>('devices')
-  const isPro = useSubscriptionStore((state) => state.active)
-  const nav = isPro ? [ACCOUNT_NAV, ...NAV] : NAV
+  const isMember = useSubscriptionStore((state) => state.active || state.hasEnded)
+  const shown = section === 'account' && !isMember ? 'devices' : section
+  const nav = isMember ? [ACCOUNT_NAV, ...NAV] : NAV
 
   useEffect(() => {
     if (open) loadPeers()
@@ -79,6 +82,19 @@ export function Settings({ version }: { version: string }) {
       }),
     []
   )
+
+  useEffect(() => subscribeOpenLinks(() => setOpen(false)), [])
+
+  const getPlan = () => {
+    setOpen(false)
+    openPaywall({
+      isUpgrade: useSubscriptionStore.getState().active,
+      onClose: () => {
+        if (useSubscriptionStore.getState().active) setSection('account')
+        setOpen(true)
+      }
+    })
+  }
 
   return (
     <Modal
@@ -95,27 +111,26 @@ export function Settings({ version }: { version: string }) {
               key={id}
               icon={<Icon size={16} />}
               label={t(labelKey)}
-              active={section === id}
+              active={shown === id}
               onClick={() => setSection(id)}
             />
           ))}
 
-          {isPro ? null : (
+          {isMember ? null : (
             <>
               <div className='my-2 h-px bg-border-primary' />
 
               <ListItem
                 icon={<CrownIcon size={16} />}
                 label={t('settings:account.upgradeToPro')}
-                active={section === 'account'}
-                onClick={() => setSection('account')}
+                onClick={getPlan}
               />
             </>
           )}
         </nav>
 
         <div className='flex min-h-0 min-w-0 flex-1 flex-col'>
-          {renderSection(section, version)}
+          {renderSection(shown, version, getPlan)}
         </div>
       </div>
     </Modal>

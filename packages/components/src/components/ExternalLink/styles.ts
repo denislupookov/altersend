@@ -26,6 +26,11 @@ export const styles = css.create({
     textDecorationColor: tokens.colorTextMuted,
     textUnderlineOffset: '3px'
   },
+  info: {
+    color: tokens.colorInfo,
+    textDecorationLine: { default: 'none', ':hover': 'underline' },
+    textDecorationColor: tokens.colorInfo
+  },
   icon: {
     display: 'inline-flex',
     verticalAlign: 'middle',

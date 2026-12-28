@@ -26,7 +26,7 @@ export default function LoadingPage({ progress = 0 }: LoadingPageProps) {
 
       <div className='flex min-h-0 flex-1 flex-col items-center justify-center px-8 py-6'>
         <img src={loadingSvg} alt='' className='block h-auto max-h-[200px] max-w-[280px] w-auto' />
-        <h1 className='mb-0 mt-9 max-w-[460px] text-center text-[30px] font-bold leading-[1.1] tracking-[-0.03em] text-text-primary'>
+        <h1 className='mb-0 mt-9 max-w-[460px] text-center text-[30px] font-title leading-[1.1] tracking-[-0.03em] text-text-primary'>
           {t('common:app.welcome')}
         </h1>
         <p className='mt-3 max-w-[420px] text-center text-[13px] leading-[1.6] text-text-secondary'>

@@ -6,14 +6,20 @@ import {
   isPairUrl,
   joinSession,
   openPushInvite,
+  parseJoinLink,
   webAppUrl
 } from '@altersend/domain'
+import { onLinkNotificationOpened, takeOpenedLinkNotification } from '@/modules/transfer-service'
+import { parseLinkUrl, type LinkUrl } from './linkUrl'
+import { followLinkUrl } from './openLinks'
 import { pushInvitePayload } from './pushInviteLink'
 
 let started = false
 let subscription: { remove(): void } | null = null
 let routerReady = false
 let pendingPairCode: string | null = null
+let pendingLink: LinkUrl | null = null
+let unsubscribeNotifications: (() => void) | null = null
 
 export function startDeepLinkHandler(): () => void {
   if (started) return teardown
@@ -26,6 +32,8 @@ export function startDeepLinkHandler(): () => void {
     .catch(() => {})
 
   subscription = Linking.addEventListener('url', ({ url }) => handleUrl(url))
+  unsubscribeNotifications = onLinkNotificationOpened(openTappedNotification)
+  openTappedNotification()
 
   return teardown
 }
@@ -37,6 +45,10 @@ export function markRouterReady(): void {
   const code = pendingPairCode
   pendingPairCode = null
   if (code) openPairing(code)
+
+  const link = pendingLink
+  pendingLink = null
+  if (link) openLink(link)
 }
 
 const ALLOWED_SCHEMES = ['altersend://', 'com.altersend.mobile://']
@@ -48,27 +60,46 @@ function isAllowedUrl(url: string): boolean {
 
 function handleUrl(url: string): void {
   if (!isAllowedUrl(url)) return
+  const link = parseLinkUrl(url)
+  if (link) {
+    openLink(link)
+    return
+  }
   const pushPayload = pushInvitePayload(url)
   if (pushPayload) {
     openPushInvite(pushPayload)
     return
   }
-  const code = extractJoinCode(url)
-  if (!code) return
-
   if (isPairUrl(url)) {
-    openPairing(code)
+    const code = extractJoinCode(url)
+    if (code) openPairing(code)
     return
   }
 
-  if (!canJoinFromDeepLink(code)) {
+  const joinLink = parseJoinLink(url)
+  if (!joinLink) return
+
+  if (!canJoinFromDeepLink(joinLink.topic)) {
     console.warn('deepLinkHandler: ignoring incoming URL — session already active')
     return
   }
 
-  joinSession(code).catch((err) => {
+  joinSession(joinLink.topic, joinLink.expiresAt).catch((err) => {
     console.warn('deepLinkHandler: joinSession failed', err)
   })
+}
+
+function openTappedNotification(): void {
+  const url = takeOpenedLinkNotification()
+  if (url) handleUrl(url)
+}
+
+function openLink(link: LinkUrl): void {
+  if (!routerReady) {
+    pendingLink = link
+    return
+  }
+  followLinkUrl(link)
 }
 
 function openPairing(code: string): void {
@@ -89,6 +120,9 @@ function teardown(): void {
   started = false
   routerReady = false
   pendingPairCode = null
+  pendingLink = null
+  unsubscribeNotifications?.()
+  unsubscribeNotifications = null
   if (subscription) {
     subscription.remove()
     subscription = null

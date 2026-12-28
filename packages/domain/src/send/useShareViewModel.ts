@@ -23,9 +23,6 @@ import { NATIVE_RELAY_MAX_LABEL } from '../constants/transfer'
 import { applyPairState, getActivePeerProgress, getPeerListEntries } from './peerListUi'
 import type { PairState, PeerListEntry, PeerListEntryWithPair } from './peerListUi'
 import type { Translate } from '../i18n'
-import { useCopiedFlag } from '../useCopiedFlag'
-
-const COPY_TOPIC_ID = 'topic'
 
 const PEER_JOIN_TOAST_DELAY_MS = 600
 
@@ -42,7 +39,6 @@ const CONNECTION_SUBTITLE: Record<ConnectionBadge, { key: string; tone: Subtitle
 
 interface DeviceRowStatus {
   label: string
-  tone: 'muted' | 'active' | 'success'
   detail?: string
 }
 
@@ -100,11 +96,7 @@ export interface ShareViewModel {
   totalSize: number
 
   devices: DeviceRow[]
-  connectedCount: number
   hasDevices: boolean
-
-  isCopied: boolean
-  markCopied: () => void
 
   pair: (peerKey: string) => void
   invite: (peerKey: string) => Promise<void>
@@ -156,7 +148,7 @@ function connectedDeviceSubtitle(
   }
   if (entry.status === 'downloaded') {
     return {
-      subtitle: `${t('common:files.count', { count: fileCount })} downloaded`,
+      subtitle: t('send:peer.filesDownloaded', { count: fileCount }),
       subtitleTone: 'success'
     }
   }
@@ -187,7 +179,6 @@ function connectedDeviceStatus(
   if (entry.status !== 'downloading' || entry.progressPercent === undefined) return undefined
   return {
     label: t('send:status.percent', { percent: entry.progressPercent }),
-    tone: 'active',
     detail: formatTransferRate(rate, t)
   }
 }
@@ -245,7 +236,6 @@ export function useShareViewModel(
   const inviteResponses = useTransferStore((s) => s.remember.inviteResponses)
   const rememberedPeers = useTransferStore((s) => s.peers)
 
-  const { copiedId, flashCopied } = useCopiedFlag()
   const [inviteStatuses, setInviteStatuses] = useState<Record<string, InviteStatusState>>({})
 
   useEffect(() => {
@@ -347,7 +337,7 @@ export function useShareViewModel(
   const offlineRows: OfflineDeviceRow[] = offlineRemembered.map((peer: RememberedPeer) => {
     const st = inviteStatuses[peer.remoteDevicePubkey]?.status
     const subtitleStr =
-      st === 'offline' ? t('send:peer.deviceOffline') : formatRelativeTime(peer.lastSeenAt)
+      st === 'offline' ? t('send:peer.deviceOffline') : formatRelativeTime(peer.lastSeenAt, t)
     return {
       kind: 'offline',
       peerKey: peer.remoteDevicePubkey,
@@ -452,10 +442,7 @@ export function useShareViewModel(
     texts: textOffers.map((f) => ({ path: f.path, content: f.content ?? f.name })),
     totalSize: sendBytes,
     devices,
-    connectedCount: connectedRows.length,
     hasDevices: devices.length > 0,
-    isCopied: copiedId === COPY_TOPIC_ID,
-    markCopied: () => flashCopied(COPY_TOPIC_ID),
     pair,
     invite,
     forget: forgetPeer,

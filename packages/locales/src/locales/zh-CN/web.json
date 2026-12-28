@@ -56,11 +56,13 @@
     "waitingBody": "连接已断开。对方重新打开传输后，即可从中断处继续。",
     "alreadySaved": "已保存 {{total}} 个文件中的 {{completed}} 个",
     "tryNow": "立即重试",
-    "anotherCode": "其他代码"
+    "anotherCode": "其他代码",
+    "onlineTitle": "连接已断开",
+    "onlineBody": "请检查网络，然后从中断处继续。"
   },
   "sendBack": {
     "title": "想回传文件吗？",
-    "description": "获取 AlterSend 应用，发送任意大小的文件——端到端加密，无需账户。",
+    "description": "获取 AlterSend 应用，直接向任何人发送文件——端到端加密，无需账户。",
     "maybeLater": "以后再说"
   },
   "tooLarge": {

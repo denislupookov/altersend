@@ -31,7 +31,8 @@
     "add": "Adicionar",
     "showMore": "Mostrar mais",
     "showLess": "Mostrar menos",
-    "learnMore": "Saiba mais"
+    "learnMore": "Saiba mais",
+    "delete": "Excluir"
   },
   "labels": {
     "settings": "Configurações",
@@ -87,6 +88,11 @@
       "feedback": "Não gostou? Envie feedback"
     },
     "releases": {
+      "v2_2_0": {
+        "title": "Seus arquivos agora podem ficar online depois que você fechar o AlterSend",
+        "description": "Ative ao compartilhar. Dá para baixar por até 7 dias.",
+        "descriptionFree": "Ative ao compartilhar. Dá para baixar por até 7 dias. Está incluído no Pro."
+      },
       "v2_1_0": {
         "support": {
           "title": "Ajude a manter o AlterSend vivo",
@@ -137,7 +143,9 @@
   },
   "confirm": {
     "leaveShareSession": "Sair encerrará sua sessão de compartilhamento ativa. Continuar?",
-    "leaveReceiveSession": "Sair encerrará sua sessão de recebimento ativa. Continuar?"
+    "leaveReceiveSession": "Sair encerrará sua sessão de recebimento ativa. Continuar?",
+    "leaveUploadTitle": "Encerrar a sessão?",
+    "leaveUpload": "O envio dos seus arquivos continua em “Compartilhados”. Seu código e link voltam a funcionar quando terminar."
   },
   "units": {
     "chars_one": "{{count}} caractere",
@@ -150,6 +158,18 @@
     "durationMinutesSeconds": "{{minutes}} min {{seconds}} s",
     "durationHours": "{{hours}} h",
     "durationHoursMinutes": "{{hours}} h {{minutes}} min"
+  },
+  "ago": {
+    "now": "agora mesmo",
+    "minutes": "há {{count}} min",
+    "hours_one": "há {{count}} hora",
+    "hours_other": "há {{count}} horas",
+    "days_one": "há {{count}} dia",
+    "days_other": "há {{count}} dias",
+    "months_one": "há {{count}} mês",
+    "months_other": "há {{count}} meses",
+    "years_one": "há {{count}} ano",
+    "years_other": "há {{count}} anos"
   },
   "backgroundTransfer": {
     "channelName": "Transferências de arquivos",
@@ -164,7 +184,9 @@
     "devicesReceived_other": "{{count}} dispositivos receberam · aguardando",
     "sentTo": "Arquivos enviados para {{device}}",
     "someDevice": "um dispositivo",
-    "received": "Arquivos recebidos"
+    "received": "Arquivos recebidos",
+    "keepingOnline": "Colocando seus arquivos online",
+    "finishLink": "Abra o AlterSend para concluir o envio"
   },
   "pushInvite": {
     "channel": "Arquivos recebidos",

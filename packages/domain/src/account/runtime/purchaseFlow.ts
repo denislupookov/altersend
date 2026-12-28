@@ -1,6 +1,7 @@
-import type { AccountAction, BillingPlan } from '../core'
+import type { AccountAction, AccountState, PlanChoice, PlanTier } from '../core'
 import type { AccountStorage, PurchaseAdapter } from '../ports'
 import type { AccountClient, AccountStatus } from '../transport'
+import { accountFrom } from './accountFrom'
 
 export interface PurchaseContext {
   client: AccountClient
@@ -9,13 +10,18 @@ export interface PurchaseContext {
   openUrl(url: string): Promise<void>
   syncToken(): Promise<unknown>
   dispatch(action: AccountAction): void
-  poll(code: string): void
+  poll(code: string, tier?: PlanTier): void
   discard(code: string): Promise<void>
 }
 
 export interface ReservedCode {
   code: string
   fresh: boolean
+}
+
+export interface TierChange {
+  account: AccountState
+  tier: PlanTier
 }
 
 const warn = (context: string, err: unknown) => console.warn(`[account] ${context}`, err)
@@ -50,14 +56,7 @@ export async function abandon(ctx: PurchaseContext, reserved: ReservedCode): Pro
   })
 
   if (status?.active) {
-    ctx.dispatch({
-      type: 'purchased',
-      account: {
-        code: reserved.code,
-        validUntil: status.validUntil ?? null,
-        provider: status.provider
-      }
-    })
+    ctx.dispatch({ type: 'purchased', account: accountFrom(reserved.code, status) })
     await ctx.syncToken()
     return
   }
@@ -76,7 +75,7 @@ async function creditFromStore(ctx: PurchaseContext, code: string): Promise<Acco
 
 async function settle(ctx: PurchaseContext, code: string): Promise<void> {
   const credited = await creditFromStore(ctx, code)
-  const account = { code, validUntil: credited?.validUntil ?? null, provider: credited?.provider }
+  const account = accountFrom(code, credited)
 
   if (!credited?.active) {
     ctx.dispatch({ type: 'awaitingApproval', account })
@@ -91,7 +90,7 @@ async function settle(ctx: PurchaseContext, code: string): Promise<void> {
 export async function buyFromStore(
   ctx: PurchaseContext,
   reserved: ReservedCode,
-  plan: BillingPlan
+  choice: PlanChoice
 ): Promise<boolean> {
   const { purchases } = ctx
   if (!purchases) return false
@@ -100,7 +99,7 @@ export async function buyFromStore(
 
   ctx.dispatch({ type: 'upgrading', account: { code, validUntil: null } })
   await purchases.identify(code)
-  const outcome = await purchases.buy(plan)
+  const outcome = await purchases.buy(choice)
 
   if (outcome === 'cancelled') {
     await abandon(ctx, reserved)
@@ -120,15 +119,84 @@ export async function buyFromStore(
 export async function buyWithCard(
   ctx: PurchaseContext,
   reserved: ReservedCode,
-  plan: BillingPlan
+  choice: PlanChoice
 ): Promise<boolean> {
   const { code } = reserved
 
   ctx.dispatch({ type: 'upgrading', account: { code, validUntil: null } })
-  const url = assertHttpsUrl(await ctx.client.checkout(code, plan), 'checkout')
+  const url = assertHttpsUrl(await ctx.client.checkout(code, choice), 'checkout')
   await ctx.openUrl(url)
   ctx.poll(code)
   return true
+}
+
+export async function applyNewPlan(syncToken: () => Promise<unknown>): Promise<void> {
+  await syncToken().catch((err: unknown) => warn('token sync after the upgrade failed', err))
+}
+
+export type UpgradeOutcome = 'upgraded' | 'awaitingApproval' | 'awaitingPayment' | 'cancelled'
+
+async function confirmWithCard(
+  ctx: PurchaseContext,
+  account: AccountState,
+  choice: PlanChoice
+): Promise<UpgradeOutcome> {
+  const url = await ctx.client.upgrade(account.code, choice)
+  if (url) await ctx.openUrl(assertHttpsUrl(url, 'upgrade'))
+
+  ctx.dispatch({ type: 'upgrading', account })
+  ctx.poll(account.code, choice.tier)
+  return 'awaitingPayment'
+}
+
+export async function changeTier(
+  ctx: PurchaseContext,
+  account: AccountState,
+  choice: PlanChoice,
+  current: PlanTier
+): Promise<UpgradeOutcome> {
+  const { client, purchases } = ctx
+  const { code } = account
+  if (!purchases) return confirmWithCard(ctx, account, choice)
+
+  await purchases.identify(code)
+  const outcome = await purchases.buy(choice, current)
+  if (outcome === 'cancelled') return 'cancelled'
+  if (outcome === 'pending') return 'awaitingApproval'
+  await client.syncStore(code)
+
+  const status = await client.status(code)
+  await ctx.syncToken()
+  if (status.tier !== choice.tier) return 'awaitingApproval'
+
+  ctx.dispatch({ type: 'activated', account: accountFrom(code, status) })
+  return 'upgraded'
+}
+
+export async function leaveUpgrade(ctx: PurchaseContext, account: AccountState): Promise<void> {
+  const { code } = account
+  const status = await ctx.client.status(code).catch((err) => {
+    warn('status check after leaving the upgrade failed', err)
+    return null
+  })
+
+  if (!status?.active) {
+    ctx.dispatch({ type: 'activated', account })
+    return
+  }
+
+  if (status.tier !== account.tier) await applyNewPlan(ctx.syncToken)
+  ctx.dispatch({ type: 'activated', account: accountFrom(code, status) })
+}
+
+export async function leavePurchase(
+  ctx: PurchaseContext,
+  reserved: ReservedCode | null,
+  change: TierChange | null
+): Promise<void> {
+  if (change) return leaveUpgrade(ctx, change.account)
+  if (reserved) return abandon(ctx, reserved)
+  ctx.dispatch({ type: 'showPaywall' })
 }
 
 export type RestoreOutcome = 'restored' | 'nothingToRestore' | 'notMoved'
@@ -151,11 +219,7 @@ export async function restoreFromStore(ctx: PurchaseContext): Promise<RestoreOut
     return 'notMoved'
   }
 
-  const account = {
-    code: reserved.code,
-    validUntil: status.validUntil ?? null,
-    provider: status.provider
-  }
+  const account = accountFrom(reserved.code, status)
 
   ctx.dispatch(
     reserved.fresh ? { type: 'purchased', account, rotated: true } : { type: 'activated', account }

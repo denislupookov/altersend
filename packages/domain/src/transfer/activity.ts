@@ -1,10 +1,11 @@
 import { getDownloadTotals, isAutoResumable } from '../receive/downloadModel'
 import { summarizeEvents, type PeerDownloadEvent } from '../send/shareModel'
 import type { SenderUploadItem } from '../send/draftTypes'
+import { isUploading, uploadPercent, type LinkUpload } from '../links/linkState'
 import { toProgressPercent } from './rate'
 import type { TransferRole, TransferSessionState } from './types'
 
-export type TransferPhase = 'preparing' | 'waiting' | 'transferring'
+export type TransferPhase = 'preparing' | 'waiting' | 'transferring' | 'uploading'
 
 export interface TransferActivity {
   active: boolean
@@ -147,10 +148,35 @@ function getReceiverActivity(state: TransferSessionState): TransferActivity {
   }
 }
 
-export function getTransferActivity(state: TransferSessionState): TransferActivity {
-  if (state.draftPhase === 'preparing') return getPreparingActivity(state.uploadItems)
+function getUploadActivity(upload: LinkUpload): TransferActivity {
+  return {
+    ...IDLE,
+    active: true,
+    settled: false,
+    role: 'sender',
+    phase: 'uploading',
+    percent: uploadPercent(upload),
+    bytesTransferred: upload.bytesTransferred,
+    totalBytes: upload.totalBytes
+  }
+}
+
+function getSessionActivity(state: TransferSessionState): TransferActivity {
   if (state.role === 'receiver') return getReceiverActivity(state)
   if (state.role === 'sender') return getSenderActivity(state)
-
   return IDLE
+}
+
+export function getTransferActivity(
+  state: TransferSessionState,
+  uploads: Record<string, LinkUpload> = {}
+): TransferActivity {
+  if (state.draftPhase === 'preparing') return getPreparingActivity(state.uploadItems)
+
+  const session = getSessionActivity(state)
+  if (session.active && session.phase === 'transferring') return session
+
+  const upload = Object.values(uploads).find(({ phase }) => isUploading(phase))
+  if (!upload) return session
+  return { ...getUploadActivity(upload), receivedPeers: session.receivedPeers }
 }

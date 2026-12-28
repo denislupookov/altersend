@@ -7,12 +7,32 @@ export interface ReleaseHighlight {
   platforms?: ReleasePlatform[]
 }
 
+export type ReleaseFeatureKey = 'keepOnline'
+
+export interface ReleaseFeature {
+  key: ReleaseFeatureKey
+  titleKey: string
+  descriptionKey: string
+  freeDescriptionKey: string
+}
+
 export interface ReleaseNote {
   version: string
   highlights: ReleaseHighlight[]
+  feature?: ReleaseFeature
 }
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '2.2.0',
+    highlights: [],
+    feature: {
+      key: 'keepOnline',
+      titleKey: 'common:whatsNew.releases.v2_2_0.title',
+      descriptionKey: 'common:whatsNew.releases.v2_2_0.description',
+      freeDescriptionKey: 'common:whatsNew.releases.v2_2_0.descriptionFree'
+    }
+  },
   {
     version: '2.1.0',
     highlights: [

@@ -1,54 +1,44 @@
-import { NATIVE_RELAY_MAX_LABEL, WEB_LINK_MAX_LABEL } from '../../constants/transfer'
-import type { BillingPlan } from './billing'
+import { WEB_LINK_MAX_LABEL } from '../../constants/transfer'
+import {
+  BILLING_PLANS,
+  PLAN_NAME,
+  PLAN_TIERS,
+  type BillingPlan,
+  type PlanChoice,
+  type PlanTier
+} from './billing'
 
 export type TranslateFn = (key: string, values?: Record<string, string | number>) => string
 
-export interface PlanOffer {
-  plan: BillingPlan
+export interface PlanOffer extends PlanChoice {
   price: string
 }
 
 export type PlanPrices = Partial<Record<BillingPlan, string>>
 
-export function pricesFrom(offers: PlanOffer[]): PlanPrices {
-  const prices: PlanPrices = {}
-  for (const offer of offers) prices[offer.plan] = offer.price
+export type TierPrices = Partial<Record<PlanTier, PlanPrices>>
+
+export type TierSpace = Partial<Record<PlanTier, string>>
+
+export function pricesFrom(offers: PlanOffer[]): TierPrices {
+  const prices: TierPrices = {}
+  for (const { tier, plan, price } of offers) prices[tier] = { ...prices[tier], [plan]: price }
   return prices
 }
-
-export type PlanCell = { type: 'text'; value: string } | { type: 'check' }
-
-const cellText = (value: string): PlanCell => ({ type: 'text', value })
-
-const UNLIMITED = cellText('∞')
-const INCLUDED: PlanCell = { type: 'check' }
-
-export const BILLING_PLANS: BillingPlan[] = ['monthly', 'yearly']
 
 const PLAN_LABEL_KEY: Record<BillingPlan, string> = {
   monthly: 'settings:account.planMonthly',
   yearly: 'settings:account.planYearly'
 }
 
-export interface PlanComparisonRow {
-  label: string
-  free: PlanCell
-  pro: PlanCell
-}
-
-const PLAN_PRICE_KEY: Record<BillingPlan, string> = {
-  monthly: 'settings:account.pricePerMonth',
-  yearly: 'settings:account.pricePerYear'
-}
-
-export function planLabel(plan: BillingPlan, t: TranslateFn, prices?: PlanPrices): string {
-  const price = prices?.[plan]
-  return price ? t(PLAN_PRICE_KEY[plan], { price }) : t(PLAN_LABEL_KEY[plan])
-}
-
 const PLAN_CAPTION_KEY: Record<BillingPlan, string> = {
   monthly: 'settings:account.billedMonthly',
   yearly: 'settings:account.billedYearly'
+}
+
+const PLAN_PERIOD_KEY: Record<BillingPlan, string> = {
+  monthly: 'settings:account.perMonth',
+  yearly: 'settings:account.perYear'
 }
 
 export interface PlanRow {
@@ -67,27 +57,77 @@ export function planRows(t: TranslateFn, prices?: PlanPrices): PlanRow[] {
   }))
 }
 
-export function planComparisonRows(t: TranslateFn): PlanComparisonRow[] {
+export interface TierRow {
+  tier: PlanTier
+  name: string
+  note: string | null
+  price: string | null
+  period: string
+  isCurrent: boolean
+}
+
+interface TierRowOptions {
+  offers: TierPrices
+  plan: BillingPlan
+  space: TierSpace
+  current: PlanTier | null
+}
+
+export function tierRows(
+  t: TranslateFn,
+  { offers, plan, space, current }: TierRowOptions
+): TierRow[] {
+  const noteFor = (tier: PlanTier): string | null => {
+    if (tier === current) return t('send:keepOnline.yourPlan')
+    const size = space[tier]
+    return size ? t('settings:account.spaceForLinks', { size }) : null
+  }
+
+  return PLAN_TIERS.filter((tier) => tier === 'pro' || offers[tier]).map((tier) => ({
+    tier,
+    name: PLAN_NAME[tier],
+    note: noteFor(tier),
+    price: offers[tier]?.[plan] ?? null,
+    period: t(PLAN_PERIOD_KEY[plan]),
+    isCurrent: tier === current
+  }))
+}
+
+export function planBenefits(t: TranslateFn, tier: PlanTier, space: TierSpace): string[] {
+  const size = space[tier]
+  const keepOnline = size
+    ? t('send:keepOnline.proSpace', { size })
+    : t('settings:account.benefitKeepOnline')
+
+  if (tier === 'max') {
+    const bigFiles = size ? [t('settings:account.benefitBigFiles', { size })] : []
+    return [keepOnline, ...bigFiles, t('settings:account.benefitAllOf', { plan: PLAN_NAME.pro })]
+  }
+
   return [
-    {
-      label: t('settings:account.featureDirect'),
-      free: UNLIMITED,
-      pro: UNLIMITED
-    },
-    {
-      label: t('settings:account.featurePriority'),
-      free: cellText(t('settings:account.none')),
-      pro: INCLUDED
-    },
-    {
-      label: t('settings:account.featureWebCap'),
-      free: cellText(WEB_LINK_MAX_LABEL),
-      pro: UNLIMITED
-    },
-    {
-      label: t('settings:account.featureAppCap'),
-      free: cellText(NATIVE_RELAY_MAX_LABEL),
-      pro: UNLIMITED
-    }
+    keepOnline,
+    t('settings:account.benefitRelay'),
+    t('settings:account.benefitWebLinks', { limit: WEB_LINK_MAX_LABEL }),
+    t('settings:account.featurePriority'),
+    t('settings:account.benefitDirectFree')
   ]
+}
+
+export interface PaywallText {
+  title: string
+  lead: string
+  button: string
+}
+
+export function paywallText(t: TranslateFn, tier: PlanTier, isUpgrade: boolean): PaywallText {
+  const plan = PLAN_NAME[tier]
+  return {
+    title: t('settings:account.unlockPlan', { plan }),
+    lead: t(tier === 'max' ? 'settings:account.maxLead' : 'settings:account.paywallLead'),
+    button: t(isUpgrade ? 'settings:account.upgradeToPlan' : 'settings:account.getPlan', { plan })
+  }
+}
+
+export function planTitle(tier: PlanTier): string {
+  return `AlterSend ${PLAN_NAME[tier]}`
 }

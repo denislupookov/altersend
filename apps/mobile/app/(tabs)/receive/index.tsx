@@ -3,12 +3,12 @@ import { Button } from '@altersend/components'
 import { useTranslation } from '@altersend/locales'
 import { useFocusEffect, useRouter } from 'expo-router'
 import {
-  JOIN_CODE_PATTERN,
   getDisplayError,
   getConnectFailureCode,
   getReceivePageCopy,
   isConnectFailure,
   isSessionOverStep,
+  parseJoinLink,
   useReceiveDownloads,
   useReceiveStep,
   useTransferStore
@@ -30,14 +30,14 @@ export default function ReceiveScreen() {
   const [isJoining, setIsJoining] = useState(false)
 
   const trimmedJoinCode = joinCode.trim()
-  const isValidJoinCode = JOIN_CODE_PATTERN.test(trimmedJoinCode)
+  const link = useMemo(() => parseJoinLink(trimmedJoinCode), [trimmedJoinCode])
 
   const joinCodeError = useMemo(() => {
-    if (!showValidation || isValidJoinCode || trimmedJoinCode.length === 0) {
+    if (!showValidation || link || trimmedJoinCode.length === 0) {
       return undefined
     }
     return t('receive:errors.invalidCode')
-  }, [isValidJoinCode, showValidation, t, trimmedJoinCode.length])
+  }, [link, showValidation, t, trimmedJoinCode.length])
 
   const handleJoinCodeChange = (value: string) => {
     setJoinCode(value)
@@ -47,7 +47,7 @@ export default function ReceiveScreen() {
   const submitJoin = async () => {
     if (isJoining || role !== null) return
     setShowValidation(true)
-    if (!isValidJoinCode) {
+    if (!link) {
       if (trimmedJoinCode.length > 0) {
         errorTap()
       }
@@ -55,7 +55,7 @@ export default function ReceiveScreen() {
     }
     try {
       setIsJoining(true)
-      await joinSession(trimmedJoinCode)
+      await joinSession(link.topic, link.expiresAt)
     } catch (err) {
       console.warn('ReceiveScreen: joinSession failed', err)
       setIsJoining(false)

@@ -13,9 +13,11 @@ export function useConnectingStatus(t: Translate): ConnectingStatusView {
   const stage = useTransferStore((s) => s.connectStage)
   const reason = useTransferStore((s) => s.connectReason)
   const peerCount = useTransferStore((s) => s.peerCount)
+  const isOnlineLink = useTransferStore((s) => s.linkExpiresAt !== null)
   const isPro = useSubscriptionStore((s) => s.active)
 
-  const input = { relayBusy, stage, reason, peerCount }
+  const input = { relayBusy, stage, reason, peerCount, isOnlineLink }
+
   return {
     status: getConnectingStatus(t, input),
     showProOffer: !isPro && getConnectingStatusKey(input) === 'relayBusy'

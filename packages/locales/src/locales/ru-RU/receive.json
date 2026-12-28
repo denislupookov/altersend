@@ -13,11 +13,15 @@
       "title": "Файлы доступны",
       "description": "{{count}} {{fileLabel}} · {{size}}",
       "description_one": "{{count}} файл · {{size}}",
+      "description_few": "{{count}} файла · {{size}}",
+      "description_many": "{{count}} файлов · {{size}}",
       "description_other": "{{count}} файла · {{size}}"
     },
     "completed": {
       "title_one": "Файл получен",
-      "title_other": "Файла получено",
+      "title_few": "Файлы получены",
+      "title_many": "Файлы получены",
+      "title_other": "Файлы получены",
       "downloadsComplete": "Загрузки завершены"
     },
     "reconnecting": {
@@ -38,6 +42,11 @@
     "searching": {
       "title": "Ищем отправителя",
       "description": "Убедитесь, что AlterSend открыт на его устройстве. Это может занять до минуты.",
+      "label": "Поиск"
+    },
+    "searchingFiles": {
+      "title": "Ищем файлы",
+      "description": "Обычно это занимает несколько секунд.",
       "label": "Поиск"
     },
     "reaching": {
@@ -73,7 +82,7 @@
   },
   "form": {
     "codeLabel": "Код подключения",
-    "codePlaceholder": "Вставьте код…",
+    "codePlaceholder": "Вставьте код или ссылку…",
     "orPasteCode": "или вставьте код подключения"
   },
   "actions": {
@@ -155,16 +164,24 @@
   },
   "summary": {
     "receivedCount_one": "Получено {{completed}} из {{count}} файла",
+    "receivedCount_few": "Получено {{completed}} из {{count}} файлов",
+    "receivedCount_many": "Получено {{completed}} из {{count}} файлов",
     "receivedCount_other": "Получено {{completed}} из {{count}} файла",
     "savedToPhotos_one": "Сохранено в фото",
+    "savedToPhotos_few": "{{count}} сохранено в фото",
+    "savedToPhotos_many": "{{count}} сохранено в фото",
     "savedToPhotos_other": "{{count}} сохранено в фото",
     "savedInFiles_one": "Сохранено в файлах",
+    "savedInFiles_few": "{{count}} сохранено в файлах",
+    "savedInFiles_many": "{{count}} сохранено в файлах",
     "savedInFiles_other": "{{count}} сохранено в файлах",
     "tapToView": "Нажмите для просмотра",
     "saved": "сохранено",
     "savedToLocation": "сохранено в {{location}}",
     "receivedProgress": "{{completed}} из {{count}} получено",
     "filesSaved_one": "{{count}} файл сохранён",
+    "filesSaved_few": "{{count}} файла сохранено",
+    "filesSaved_many": "{{count}} файлов сохранено",
     "filesSaved_other": "{{count}} файла сохранено"
   },
   "connectFailure": {
@@ -187,6 +204,11 @@
       "label": "Ретранслятор перегружен",
       "title": "Не удалось подключиться",
       "description": "Прямое подключение не удалось, а ретранслятор перегружен. Попробуйте другую сеть на одном из устройств."
+    },
+    "offline": {
+      "label": "Нет сети",
+      "title": "Нет подключения к интернету",
+      "description": "Проверьте соединение и попробуйте снова."
     }
   },
   "relayLimit": {
@@ -199,5 +221,11 @@
     "directVpn": "Или отключите VPN на обоих",
     "directFree": "Прямые передачи бесплатны и без ограничений.",
     "directOwnRelay": "Также можно использовать свой ретранслятор или отключить ретранслятор в его настройках."
+  },
+  "link": {
+    "expiredLabel": "Срок истёк",
+    "expiredTitle": "Эти файлы больше недоступны",
+    "goneTitle": "Этих файлов больше нет онлайн",
+    "askAgain": "Попросите отправителя прислать файлы ещё раз."
   }
 }

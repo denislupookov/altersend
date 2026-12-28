@@ -1,0 +1,53 @@
+.plan-row {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--as-color-border-primary);
+  border-radius: 16px;
+  background: var(--as-color-background);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s;
+}
+
+.plan-row:hover {
+  border-color: var(--as-color-border-strong);
+}
+
+.plan-row:disabled {
+  border-color: var(--as-color-border-primary);
+  cursor: default;
+}
+
+.plan-row.is-selected {
+  padding: 13px 15px;
+  border: 2px solid var(--as-color-text-primary);
+}
+
+.plan-radio {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--as-color-border-strong);
+  border-radius: 50%;
+  background: var(--as-color-background-subtle);
+  transition: border 0.15s ease-out;
+}
+
+.is-selected > .plan-radio {
+  border: 6px solid var(--as-color-text-primary);
+  background: var(--as-color-background);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-row,
+  .plan-radio {
+    transition: none;
+  }
+}

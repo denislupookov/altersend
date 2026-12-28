@@ -8,6 +8,9 @@ import {
   type TransferReady
 } from './peerProtocol'
 import { downloadOffer, type FileTransfer } from './fileDownload'
+import { openSeededShare, seededSource } from './seededShare'
+import type { SeedManifest } from '@altersend/core/seeded'
+import type { TransferOffer } from '@altersend/core'
 import type { ConnectHandlers, Connection, Peer, RelayDHT } from './types'
 
 const OFFER_TIMEOUT_MS = 30000
@@ -36,6 +39,7 @@ export function waitForOffers(
   const transfers = new Map<string, FileTransfer>()
   const nonce = b4a.toString(crypto.randomBytes(32), 'hex')
   let senderVerified = false
+  let seeded = false
   let settled = false
 
   const onDrop = () => {
@@ -77,9 +81,39 @@ export function waitForOffers(
 
       timers.push(
         setTimeout(() => {
-          if (!senderVerified) fail('senderNotFound')
+          if (!senderVerified && !seeded) fail('senderNotFound')
         }, SENDER_AUTH_TIMEOUT_MS)
       )
+
+      const present = (shared: TransferOffer[], manifest: SeedManifest | null) => {
+        if (settled) return
+        const source = manifest && seededSource(topicHex, manifest)
+        const offers = shared.filter((f): f is FileOffer => f?.kind === 'file')
+        const texts = shared.filter((f): f is TextOffer => f?.kind === 'text')
+        if (offers.length === 0 && texts.length === 0) return
+
+        settled = true
+        for (const timer of timers) clearTimeout(timer)
+
+        resolve({
+          offers,
+          texts,
+          isOnlineLink: Boolean(manifest),
+          download: (offer, dh, toOpfs) =>
+            downloadOffer(proto, transfers, offer, dh, toOpfs, source),
+          close: () => {
+            for (const state of transfers.values()) {
+              state.paused = true
+              state.receiver?.cancel('Closed')
+              state.sink
+                .discard()
+                .catch((error) => console.warn('Failed to discard partial', error))
+            }
+            transfers.clear()
+            teardown()
+          }
+        })
+      }
 
       const proto = createPeerProtocol(conn, (message) => {
         if (message.type === 'challenge') {
@@ -103,7 +137,28 @@ export function waitForOffers(
           proto.sendControl({ type: 'web-relay', cid: relay.cid, host: relay.host })
           return
         }
+        if (message.type === 'seeded-share') {
+          if (senderVerified || seeded) return
+          seeded = true
+          const { manifestSize } = message as { manifestSize?: unknown }
+          openSeededShare(proto, topicHex, manifestSize)
+            .then((manifest) => {
+              if (!manifest) return fail('senderNotFound')
+              proto.sendControl({ type: 'web-relay', cid: relay.cid, host: relay.host })
+              present(manifest.offers, manifest)
+            })
+            .catch((err: unknown) => {
+              console.warn('Could not open the stored share', err)
+              fail('senderNotFound')
+            })
+          return
+        }
         if (!senderVerified) return
+        if (message.type === 'online-copy') {
+          const { expiresAt } = message as { expiresAt?: unknown }
+          if (typeof expiresAt === 'number') handlers.onOnlineCopy?.(expiresAt)
+          return
+        }
         if (message.type === 'transfer-start') {
           handlers.onStatus?.('preparing')
           return
@@ -111,30 +166,7 @@ export function waitForOffers(
         if (message.type !== 'transfer-ready' || settled) return
 
         const shared = (message as TransferReady).files
-        if (!Array.isArray(shared)) return
-        const offers = shared.filter((f): f is FileOffer => f?.kind === 'file')
-        const texts = shared.filter((f): f is TextOffer => f?.kind === 'text')
-        if (offers.length === 0 && texts.length === 0) return
-
-        settled = true
-        for (const timer of timers) clearTimeout(timer)
-
-        resolve({
-          offers,
-          texts,
-          download: (offer, dh, toOpfs) => downloadOffer(proto, transfers, offer, dh, toOpfs),
-          close: () => {
-            for (const state of transfers.values()) {
-              state.paused = true
-              state.receiver?.cancel('Closed')
-              state.sink
-                .discard()
-                .catch((error) => console.warn('Failed to discard partial', error))
-            }
-            transfers.clear()
-            teardown()
-          }
-        })
+        if (Array.isArray(shared)) present(shared, null)
       })
 
       proto.sendControl({ type: 'hello', client: 'web' })

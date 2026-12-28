@@ -8,12 +8,11 @@ import {
 } from 'expo-camera'
 import * as ImagePicker from 'expo-image-picker'
 import * as Haptics from 'expo-haptics'
-import { Button, useTheme, withAlpha } from '@altersend/components'
+import { Button, fontWeight, useTheme, withAlpha } from '@altersend/components'
 import { QrCodeIcon } from '@altersend/components/icons'
 import { useTranslation } from '@altersend/locales'
 import { useRouter } from 'expo-router'
-import { extractJoinCode, useTransferStore } from '@altersend/domain'
-import { joinSession } from '@altersend/domain'
+import { joinSession, parseJoinLink, useTransferStore } from '@altersend/domain'
 import { Layout } from '@/src/components'
 import { useToast } from '@/src/components/Toast'
 import { Text } from '@/src/components/ThemedText'
@@ -59,9 +58,9 @@ export default function ReceiveScanScreen() {
         return
       }
 
-      const joinCode = extractJoinCode(data)
+      const link = parseJoinLink(data)
 
-      if (!joinCode) {
+      if (!link) {
         const now = Date.now()
         if (now - invalidScanAtRef.current > 1500) {
           invalidScanAtRef.current = now
@@ -80,7 +79,7 @@ export default function ReceiveScanScreen() {
       try {
         scanLockRef.current = true
         setIsResolving(true)
-        await joinSession(joinCode)
+        await joinSession(link.topic, link.expiresAt)
         goBack()
       } catch (error) {
         console.warn('ReceiveScanScreen: joinSession failed', error)
@@ -357,7 +356,7 @@ const styles = StyleSheet.create({
   },
   noticeTitle: {
     fontSize: 20,
-    fontWeight: '600'
+    fontWeight: fontWeight.fontWeightTitle
   },
   noticeText: {
     fontSize: 14,
@@ -442,7 +441,7 @@ const styles = StyleSheet.create({
   },
   statusTitle: {
     fontSize: 18,
-    fontWeight: '600'
+    fontWeight: fontWeight.fontWeightTitle
   },
   statusText: {
     fontSize: 14,

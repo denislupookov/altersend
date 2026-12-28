@@ -13,6 +13,13 @@ function flattenKeys(value: unknown, prefix = ''): string[] {
   )
 }
 
+function withoutExtraPlurals(keys: string[]): string[] {
+  return keys.filter((key) => {
+    const base = key.replace(/_(few|many)$/, '')
+    return base === key || !keys.includes(`${base}_other`)
+  })
+}
+
 function collectStrings(value: unknown): string[] {
   if (typeof value === 'string') return [value]
   if (!value || typeof value !== 'object' || Array.isArray(value)) return []
@@ -40,6 +47,7 @@ const identicalValueAllowList = new Set([
   'Pro',
   'Upgrade',
   'Discord',
+  'Online',
   'Downloads',
   'General',
   'GitHub',
@@ -87,7 +95,7 @@ describe('translation resources', () => {
 
       for (const namespace of expectedNamespaces) {
         expect(
-          flattenKeys(localeResources[namespace]).sort(),
+          withoutExtraPlurals(flattenKeys(localeResources[namespace])).sort(),
           `${locale.code}/${namespace}`
         ).toEqual(flattenKeys(source[namespace]).sort())
       }
@@ -159,6 +167,23 @@ describe('translation resources', () => {
       expect(RESOURCES[locale.code].send.actions.sendFiles_other, locale.code).toBeTruthy()
       expect(RESOURCES[locale.code].send.preparing.uploadedCount_one, locale.code).toBeTruthy()
       expect(RESOURCES[locale.code].send.preparing.uploadedCount_other, locale.code).toBeTruthy()
+    }
+  })
+
+  it('has every plural form a language needs for everyday counts', () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const rules = new Intl.PluralRules(locale.code)
+      const forms = new Set([1, 2, 5, 11, 21, 22, 25].map((count) => rules.select(count)))
+      const missing = Object.entries(RESOURCES[locale.code]).flatMap(([namespace, texts]) => {
+        const keys = flattenKeys(texts)
+        return keys
+          .filter((key) => key.endsWith('_other'))
+          .flatMap((key) => [...forms].map((form) => key.replace(/other$/, form)))
+          .filter((key) => !keys.includes(key))
+          .map((key) => `${namespace}.${key}`)
+      })
+
+      expect(missing, locale.code).toEqual([])
     }
   })
 })

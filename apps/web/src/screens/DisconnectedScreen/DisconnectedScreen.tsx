@@ -6,11 +6,17 @@ import type { TransferFile } from '../../types'
 
 export interface DisconnectedScreenProps {
   files: TransferFile[]
+  hasOnlineCopy: boolean
   onReconnect: () => void
   onReset: () => void
 }
 
-export function DisconnectedScreen({ files, onReconnect, onReset }: DisconnectedScreenProps) {
+export function DisconnectedScreen({
+  files,
+  hasOnlineCopy,
+  onReconnect,
+  onReset
+}: DisconnectedScreenProps) {
   const { t } = useTranslation(['web', 'common'])
   const { theme } = useTheme()
   const saved = files.filter((f) => f.status === 'completed')
@@ -31,6 +37,30 @@ export function DisconnectedScreen({ files, onReconnect, onReset }: Disconnected
         )}
       </div>
     ) : undefined
+
+  const reconnect = {
+    label: t('web:disconnected.tryNow'),
+    icon: <RotateCwIcon size={16} />,
+    onClick: onReconnect
+  }
+  const enterAnother = { label: t('web:download.enterAnother'), onClick: onReset }
+  const lostIcon = <UnlinkIcon size={24} color={theme.colors.colorWarning} />
+
+  if (hasOnlineCopy && !allDone) {
+    return (
+      <>
+        <ScreenIntro title={t('web:disconnected.onlineTitle')} />
+        <StatusCard
+          tone='warning'
+          icon={lostIcon}
+          body={t('web:disconnected.onlineBody')}
+          extra={savedChip}
+          primary={reconnect}
+          secondary={enterAnother}
+        />
+      </>
+    )
+  }
 
   return (
     <>
@@ -53,16 +83,12 @@ export function DisconnectedScreen({ files, onReconnect, onReset }: Disconnected
       ) : (
         <StatusCard
           tone='warning'
-          icon={<UnlinkIcon size={24} color={theme.colors.colorWarning} />}
+          icon={lostIcon}
           title={t('web:disconnected.waitingTitle')}
           body={t('web:disconnected.waitingBody')}
           extra={savedChip}
-          primary={{
-            label: t('web:disconnected.tryNow'),
-            icon: <RotateCwIcon size={16} />,
-            onClick: onReconnect
-          }}
-          secondary={{ label: t('web:download.enterAnother'), onClick: onReset }}
+          primary={reconnect}
+          secondary={enterAnother}
         />
       )}
     </>

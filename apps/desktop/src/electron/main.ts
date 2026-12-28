@@ -45,7 +45,7 @@ if (squirrelStartup) {
       open: revealWindow,
       quit: () => app.quit()
     })
-    registerIpcHandlers(runtime, systemTray)
+    registerIpcHandlers(runtime, systemTray, revealWindow)
     app.on('before-quit', () => systemTray.beginQuit())
 
     const takeFileArgs = (args: string[]) => {

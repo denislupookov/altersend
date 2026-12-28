@@ -16,6 +16,7 @@ import { API, encodeRPCPayload } from './rpc/protocol'
 import { createTransferWorkerRPCServer } from './rpc/server'
 import { configureRelay } from './relay/config'
 import { startRelayConf, stopRelayConf } from './relay/conf'
+import { configureSeeder, DEFAULT_SEEDER_KEY } from './seed/config'
 
 function readArg(prefix: string): string | undefined {
   const flag = (Bare.argv as string[]).find((arg) => arg.startsWith(prefix))
@@ -82,15 +83,18 @@ if (relayKeyArg || relayEnabledArg) {
   })
 }
 
-const orchestrator = new TransferOrchestrator(sendTransferEvent, identityRoot, {
-  displayName,
-  deviceType
-})
+const orchestrator = new TransferOrchestrator(
+  sendTransferEvent,
+  identityRoot,
+  { displayName, deviceType },
+  dataRoot + '/uploads'
+)
 const rpc = createTransferWorkerRPCServer(ipc, orchestrator, sendTransferEvent, () =>
   orchestrator.abortInFlight()
 )
 
 startRelayConf(readArg('--relay-conf-pubkey='))
+configureSeeder(readArg('--seeder-pubkey=') || DEFAULT_SEEDER_KEY)
 
 const originalLog: typeof console.log = console.log
 const originalWarn: typeof console.warn = console.warn

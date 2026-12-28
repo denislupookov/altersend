@@ -1,4 +1,5 @@
 import {
+  CloudIcon,
   DownloadIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
@@ -12,7 +13,7 @@ import logoMarkOnDark from '../../../../../../assets/altersend-logo.png'
 import { Button, ListItem, ThemeType, useTheme } from '@altersend/components'
 import { openSettingsPanel } from '../Settings'
 
-export type TransferTab = 'send' | 'receive'
+export type TransferTab = 'send' | 'receive' | 'links'
 
 export function Sidebar({
   collapsed,
@@ -25,7 +26,7 @@ export function Sidebar({
   onSelect: (tab: TransferTab) => void
   onToggleCollapsed: () => void
 }) {
-  const { t } = useTranslation(['common'])
+  const { t } = useTranslation(['common', 'send'])
   const { themeType } = useTheme()
   const role = useTransferStore((s) => s.role)
   const logoMark = themeType === ThemeType.Light ? logoMarkOnLight : logoMarkOnDark
@@ -94,6 +95,14 @@ export function Sidebar({
           active={activeTab === 'receive'}
           showDot={role === 'receiver'}
           onClick={() => onSelect('receive')}
+        />
+        <ListItem
+          icon={<CloudIcon size={18} />}
+          label={t('send:links.title')}
+          tooltip={t('send:links.title')}
+          collapsed={collapsed}
+          active={activeTab === 'links'}
+          onClick={() => onSelect('links')}
         />
       </nav>
 

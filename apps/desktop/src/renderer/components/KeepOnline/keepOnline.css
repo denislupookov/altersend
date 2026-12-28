@@ -1,0 +1,21 @@
+.keep-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  white-space: nowrap;
+  animation: keep-content 0.32s ease-out;
+}
+
+@keyframes keep-content {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keep-content {
+    animation: none;
+  }
+}

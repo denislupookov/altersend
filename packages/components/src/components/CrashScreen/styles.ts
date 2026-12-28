@@ -30,7 +30,7 @@ export const styles = css.create({
     color: tokens.colorTextPrimary,
     fontFamily: fontTokens.fontFamilyDisplay,
     fontSize: tokens.fontSizeXl,
-    fontWeight: tokens.fontWeightSemibold,
+    fontWeight: tokens.fontWeightTitle,
     lineHeight: tokens.lineHeightSnug
   },
   body: {

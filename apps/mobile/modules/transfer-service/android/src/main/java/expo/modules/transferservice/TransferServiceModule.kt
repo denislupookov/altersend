@@ -14,7 +14,7 @@ class TransferServiceModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("TransferService")
 
-    Events(EVENT_STOPPED)
+    Events(EVENT_STOPPED, EVENT_REFUSED, EVENT_LINK_OPENED)
 
     OnCreate {
       TransferForegroundService.onStopped = { sendEvent(EVENT_STOPPED, mapOf<String, Any>()) }
@@ -62,6 +62,22 @@ class TransferServiceModule : Module() {
       InviteNotification(requireContext()).show(title, body, url, channelName)
     }
 
+    AsyncFunction("showLinkNotification") { title: String, body: String, url: String, channelName: String ->
+      val context = requireContext()
+      val manager = NotificationManagerCompat.from(context)
+      if (manager.areNotificationsEnabled()) {
+        val notifications = TransferNotification(context)
+        notifications.ensureChannel(channelName)
+        postLink(manager, url, notifications.buildLink(title, body, url))
+      }
+    }
+
+    AsyncFunction("requestLinkNotifications") {}
+
+    Function("takeOpenedLinkNotification") {
+      return@Function null as String?
+    }
+
     AsyncFunction("setTransferring") { transferring: Boolean ->
       TransferForegroundService.setTransferring(transferring)
     }
@@ -91,9 +107,17 @@ class TransferServiceModule : Module() {
     manager.notify(TransferNotification.COMPLETED_ID_BASE + completedCount++, notification)
   }
 
+  @SuppressLint("MissingPermission")
+  private fun postLink(manager: NotificationManagerCompat, url: String, notification: Notification) {
+    manager.notify(LINK_TAG, url.hashCode(), notification)
+  }
+
   private var completedCount = 0
 
   private companion object {
     const val EVENT_STOPPED = "onStopped"
+    const val EVENT_REFUSED = "onRefused"
+    const val EVENT_LINK_OPENED = "onLinkNotificationOpened"
+    const val LINK_TAG = "link"
   }
 }

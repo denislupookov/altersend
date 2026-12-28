@@ -29,31 +29,8 @@ export default function SendPage() {
   const step = getSendStep({ draftPhase, isPeerConnected: connectionState === 'peer-connected' })
   const copy = getSendPageCopy(t, step)
   const hasSelectedFiles = selectedFiles.length > 0
-  const showTabs = !isShareStep(step) && step !== 'preparing'
-
-  function renderView() {
-    if (isShareStep(step)) {
-      return <ShareView />
-    }
-
-    return <SelectFilesView mode={showTabs ? mode : 'files'} />
-  }
 
   function renderFooter() {
-    if (step === 'preparing') {
-      return null
-    }
-
-    if (isShareStep(step)) {
-      return (
-        <TransferActionGroup>
-          <Button onClick={clearSenderFlow} size='sm' variant='secondary'>
-            {t('common:actions.endSession')}
-          </Button>
-        </TransferActionGroup>
-      )
-    }
-
     if (!hasSelectedFiles) {
       return null
     }
@@ -97,23 +74,29 @@ export default function SendPage() {
     return <PreparingView />
   }
 
-  const headerTabs = showTabs ? (
+  if (isShareStep(step)) {
+    return <ShareView />
+  }
+
+  const headerTabs = (
     <Tabs size='sm' value={mode} onValueChange={(value) => setMode(value as SendComposeMode)}>
       <TabsList>
         <TabsTrigger value='files'>{t('common:files.files')}</TabsTrigger>
         <TabsTrigger value='text'>{t('common:files.text')}</TabsTrigger>
       </TabsList>
     </Tabs>
-  ) : undefined
+  )
 
   return (
     <TransferCardFrame
-      description={isShareStep(step) ? copy.description : ''}
+      description=''
       footer={renderFooter()}
       headerRight={headerTabs}
       title={copy.title}
     >
-      <div className='h-full overflow-y-auto overflow-x-hidden'>{renderView()}</div>
+      <div className='-mr-[22px] h-full overflow-y-auto overflow-x-hidden pr-[22px]'>
+        <SelectFilesView mode={mode} />
+      </div>
     </TransferCardFrame>
   )
 }

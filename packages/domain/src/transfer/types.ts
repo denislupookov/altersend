@@ -69,6 +69,8 @@ export interface TransferSessionState {
   connectStage: ConnectStage | null
   connectReason: ConnectReason | null
   retryTopic: string | null
+  linkExpiresAt: number | null
+  onlineUntil: number | null
   transferPeerKey: string | null
   role: TransferRole | null
   peerCount: number
@@ -96,7 +98,7 @@ export type TransferAction =
   | { type: 'booted' }
   | { type: 'boot_failed'; code?: TransferErrorCode; message: string }
   | { type: 'session_hosted'; topic: string }
-  | { type: 'join_requested'; topic: string }
+  | { type: 'join_requested'; topic: string; linkExpiresAt?: number | null }
   | { type: 'share_requested' }
   | { type: 'join_failed'; code?: TransferErrorCode; message: string }
   | { type: 'clear_session' }
@@ -131,9 +133,9 @@ export type TransferAction =
       intendedDestination: SaveDestination
       savedTo?: string
     }
-  | { type: 'transfer_ready'; files: IncomingFileOffer[]; peer?: string }
+  | { type: 'transfer_ready'; files: IncomingFileOffer[]; peer?: string; expiresAt?: number }
   | { type: 'reconnecting' }
-  | { type: 'peer_unreachable' }
+  | { type: 'peer_unreachable'; isOffline?: boolean }
   | { type: 'peer_session_ended'; peerKey?: string }
   | { type: 'remember_confirmed'; peerKey: string; displayName: string }
   | { type: 'remember_declined'; peerKey: string }

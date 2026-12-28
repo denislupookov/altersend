@@ -84,6 +84,16 @@ describe('transferSessionReducer — connection', () => {
     expect(next.peerCount).toBe(1)
   })
 
+  it('keeps files added while the previous session is still closing', () => {
+    const file = { name: 'a.txt', path: '/a', size: 1 }
+    const closing = apply(make({ role: 'sender', topic: 'abc' }), { type: 'clear_session' })
+    const added = apply(closing, { type: 'add_selected_files', files: [file] })
+    const left = apply(added, { type: 'role_changed', role: null })
+    const next = apply(left, { type: 'status_changed', state: 'disconnected' })
+    expect(next.selectedFiles).toEqual([file])
+    expect(next.draftPhase).toBe('selected')
+  })
+
   it('status_changed: disconnected ends the session entirely', () => {
     const state = make({
       role: 'receiver',
@@ -225,6 +235,29 @@ describe('transferSessionReducer — send flow', () => {
 })
 
 describe('transferSessionReducer — receive flow', () => {
+  const stored = {
+    kind: 'text' as const,
+    id: 'one',
+    transferId: 'share',
+    content: 'hi',
+    order: 0
+  }
+
+  it('remembers when the opened link ends, through a failure and until the next code', () => {
+    const joining = apply(make(), { type: 'join_requested', topic: 'abc', linkExpiresAt: 5 })
+    const failed = apply(joining, { type: 'peer_unreachable' })
+    expect(failed.linkExpiresAt).toBe(5)
+    expect(apply(failed, { type: 'join_requested', topic: 'def' }).linkExpiresAt).toBeNull()
+  })
+
+  it('knows how long the files stay online, until the sender takes over', () => {
+    const joining = apply(make(), { type: 'join_requested', topic: 'abc' })
+    const online = apply(joining, { type: 'transfer_ready', files: [stored], expiresAt: 9 })
+    expect(online.onlineUntil).toBe(9)
+    expect(apply(online, { type: 'transfer_ready', files: [stored] }).onlineUntil).toBeNull()
+    expect(apply(online, { type: 'clear_session' }).onlineUntil).toBeNull()
+  })
+
   it('join_requested resets receiver state and enters joining', () => {
     const next = apply(make(), { type: 'join_requested', topic: 'abc' })
     expect(next.role).toBe('receiver')

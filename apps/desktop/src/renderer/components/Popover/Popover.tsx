@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { zLayer } from '../../zLayer'
+import { MENU_SURFACE } from './menuSurface'
 
 interface PopoverProps {
   trigger: React.ReactNode
@@ -7,6 +8,7 @@ interface PopoverProps {
   align?: 'left' | 'right'
   side?: 'bottom' | 'top'
   variant?: 'menu' | 'plain'
+  disabled?: boolean
 }
 
 export function Popover({
@@ -14,7 +16,8 @@ export function Popover({
   children,
   align = 'right',
   side = 'bottom',
-  variant = 'menu'
+  variant = 'menu',
+  disabled = false
 }: PopoverProps) {
   const [open, setOpen] = useState(false)
   const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null)
@@ -23,10 +26,14 @@ export function Popover({
   const close = () => setOpen(false)
 
   const handleToggle = () => {
-    if (!triggerRef.current) return
+    if (disabled || !triggerRef.current) return
     setAnchorRect(triggerRef.current.getBoundingClientRect())
     setOpen((v) => !v)
   }
+
+  useEffect(() => {
+    if (disabled) setOpen(false)
+  }, [disabled])
 
   useEffect(() => {
     if (!open) return
@@ -43,10 +50,7 @@ export function Popover({
     return () => document.removeEventListener('mousedown', handler)
   }, [open])
 
-  const menuClass =
-    variant === 'menu'
-      ? 'min-w-[180px] overflow-hidden rounded-2xl border border-border-primary bg-background-subtle p-1 shadow-[0_8px_24px_color-mix(in_oklab,var(--as-color-scrim)_35%,transparent)]'
-      : 'rounded-2xl shadow-lg'
+  const menuClass = variant === 'menu' ? `min-w-[180px] ${MENU_SURFACE}` : 'rounded-2xl shadow-lg'
 
   const verticalFor = (rect: DOMRect): React.CSSProperties =>
     side === 'top' ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 2 }
@@ -65,10 +69,10 @@ export function Popover({
 
   return (
     <div ref={triggerRef}>
-      <div className='cursor-pointer' onClick={handleToggle}>
+      <div className={disabled ? undefined : 'cursor-pointer'} onClick={handleToggle}>
         {trigger}
       </div>
-      {open && anchorRect && (
+      {open && !disabled && anchorRect && (
         <div
           ref={popoverRef}
           className={`fixed ${menuClass}`}

@@ -1,4 +1,4 @@
-import type { BillingPlan, PlanOffer } from '../core'
+import type { PlanChoice, PlanOffer, PlanTier } from '../core'
 
 export type PurchaseOutcome = 'bought' | 'owned' | 'pending' | 'cancelled'
 
@@ -7,6 +7,6 @@ export interface PurchaseAdapter {
   offers(): Promise<PlanOffer[]>
   managementUrl(): Promise<string | null>
   identify(code: string): Promise<void>
-  buy(plan: BillingPlan): Promise<PurchaseOutcome>
+  buy(choice: PlanChoice, current?: PlanTier): Promise<PurchaseOutcome>
   restore(): Promise<boolean>
 }

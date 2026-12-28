@@ -44,8 +44,12 @@ export type PeerDownloadStatus = Extract<
   'peer-download-started' | 'peer-download-progress' | 'peer-downloaded' | 'peer-download-failed'
 >
 
+function failureText(fileName: string): string {
+  return `Download failed for ${fileName}`
+}
+
 export function getDownloadFailureMessage(event: DownloadLifecycleEvent): string {
-  return event.message ?? `Download failed for ${event.fileName}`
+  return event.message ?? failureText(event.fileName)
 }
 
 export function createDownloadStatusEvent(event: DownloadLifecycleEvent): Partial<StatusEvent> {
@@ -128,7 +132,7 @@ export function createDownloadCompleteMessage(event: DownloadLifecycleEvent): Do
     transferId: event.transferId,
     fileId: event.fileId,
     fileName: event.fileName,
-    savedTo: event.targetPath
+    savedTo: event.fileName
   }
 }
 
@@ -138,7 +142,7 @@ export function createDownloadFailedMessage(event: DownloadLifecycleEvent): Down
     transferId: event.transferId,
     fileId: event.fileId,
     fileName: event.fileName,
-    message: getDownloadFailureMessage(event),
+    message: failureText(event.fileName),
     paused: event.cancelled === true
   }
 }

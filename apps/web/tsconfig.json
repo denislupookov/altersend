@@ -13,6 +13,7 @@
       "@altersend/core": ["./src/stubs/altersend-core.ts"],
       "@altersend/core/topic-auth": ["../../packages/core/src/worklet/transfer/topic-auth.ts"],
       "@altersend/core/protocol": ["../../packages/core/src/worklet/transfer/protocol.ts"],
+      "@altersend/core/seeded": ["../../packages/core/src/worklet/seed/browser.ts"],
       "@altersend/drive": ["../../packages/drive/src/index.ts"],
       "@altersend/drive/transport": ["../../packages/drive/src/transport.ts"],
       "@altersend/domain": ["../../packages/domain/src"],

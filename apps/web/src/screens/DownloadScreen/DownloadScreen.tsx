@@ -33,6 +33,7 @@ import { useDownloadSummary } from './useDownloadSummary'
 export interface DownloadScreenProps {
   files: TransferFile[]
   texts: TextOffer[]
+  isOnlineLink: boolean
   error?: string
   inApp: boolean
   forceZip: boolean
@@ -47,6 +48,7 @@ const noop = () => {}
 export function DownloadScreen({
   files,
   texts,
+  isOnlineLink,
   error,
   inApp,
   forceZip,
@@ -122,31 +124,35 @@ export function DownloadScreen({
       )}
 
       <Card bare={isPhone}>
-        <CardStatusRow
-          status={
-            <Badge
-              pill
-              tone='success'
-              dot={!summary.allDownloaded}
-              icon={
-                summary.allDownloaded ? (
-                  <CheckIcon size={14} color={theme.colors.colorSuccess} />
-                ) : undefined
-              }
-            >
-              {getStatusLabel(t, summary)}
-            </Badge>
-          }
-          meta={
-            <span className='text-[16px] tabular-nums text-text-muted sm:text-[15px]'>
-              {getMetaLabel(t, summary)}
-            </span>
-          }
-        />
+        {!isOnlineLink && (
+          <CardStatusRow
+            status={
+              <Badge
+                pill
+                tone='success'
+                dot={!summary.allDownloaded}
+                icon={
+                  summary.allDownloaded ? (
+                    <CheckIcon size={14} color={theme.colors.colorSuccess} />
+                  ) : undefined
+                }
+              >
+                {getStatusLabel(t, summary)}
+              </Badge>
+            }
+            meta={
+              <span className='text-[16px] tabular-nums text-text-muted sm:text-[15px]'>
+                {getMetaLabel(t, summary)}
+              </span>
+            }
+          />
+        )}
 
         {summary.rows.length > 0 &&
           (isPhone ? (
-            <div className='mt-4 flex flex-col gap-2'>{summary.rows.map(renderRow)}</div>
+            <div className={`flex flex-col gap-2 ${isOnlineLink ? '' : 'mt-4'}`}>
+              {summary.rows.map(renderRow)}
+            </div>
           ) : (
             <RowGroup title={t('common:files.files')}>
               <div className='max-h-[min(46vh,380px)] overflow-y-auto'>

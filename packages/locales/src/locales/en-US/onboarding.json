@@ -2,7 +2,7 @@
   "steps": {
     "welcome": {
       "title": "Send any file to anyone",
-      "description": "Any size, anywhere. No account, no cloud storage."
+      "description": "No account needed. Encrypted end to end."
     },
     "receive": {
       "title": "They don’t need an account",
@@ -10,7 +10,11 @@
     },
     "private": {
       "title": "Straight from you to them",
-      "description": "Nothing is stored in between, so keep AlterSend open until it’s done."
+      "description": "Files go straight to them, so keep AlterSend open until it’s done."
+    },
+    "keepOnline": {
+      "title": "Close AlterSend, files stay online",
+      "description": "With Pro, turn on Keep files online when you share. People can download for up to 7 days, and we can’t read your files."
     },
     "network": {
       "title": "Works on any network",

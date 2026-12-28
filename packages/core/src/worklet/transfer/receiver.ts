@@ -3,6 +3,7 @@ import {
   discardPartial,
   firstFreePath,
   type Bitmap,
+  type ChunkWriter,
   type DriveChannel
 } from '@altersend/drive'
 import {
@@ -26,6 +27,14 @@ import {
   type DownloadFileOutcome
 } from './download-events'
 
+export interface DrivePath {
+  peerKey: string
+  channel: DriveChannel
+  wrapWriter?: (writer: ChunkWriter) => ChunkWriter
+}
+
+type DriveFor = (file: DownloadFileRequest) => Promise<DrivePath>
+
 interface PartialDownload {
   finalPath: string
   bitmap?: Bitmap
@@ -37,6 +46,19 @@ function toMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+async function otherDrive(
+  file: DownloadFileRequest,
+  lost: DrivePath,
+  driveFor: DriveFor
+): Promise<DrivePath | null> {
+  try {
+    const drive = await driveFor(file)
+    return drive.peerKey === lost.peerKey ? null : drive
+  } catch {
+    return null
+  }
+}
+
 export class TransferReceiver {
   private readonly partials = new Map<string, PartialDownload>()
   private readonly active = new Map<string, AbortController>()
@@ -46,7 +68,7 @@ export class TransferReceiver {
   async downloadFiles(
     files: DownloadFileRequest[],
     callbacks: DownloaderCallbacks,
-    driveFor: (file: DownloadFileRequest) => Promise<DriveChannel>,
+    driveFor: DriveFor,
     signal?: AbortLike
   ): Promise<DownloadFileResult[]> {
     const results: DownloadFileResult[] = []
@@ -106,8 +128,10 @@ export class TransferReceiver {
       const releaseOuter = onAbort(signal, () => perFile.abort())
 
       try {
-        const channel = await driveFor(file)
-        record(await this.downloadViaDrive(file, targetPath, callbacks, channel, perFile.signal))
+        const drive = await driveFor(file)
+        record(
+          await this.downloadViaDrive(file, targetPath, callbacks, drive, driveFor, perFile.signal)
+        )
       } catch (error) {
         const cancelled = error instanceof Error && error.name === 'AbortError'
 
@@ -136,7 +160,8 @@ export class TransferReceiver {
     file: DownloadFileRequest,
     targetPath: string,
     callbacks: DownloaderCallbacks,
-    channel: DriveChannel,
+    drive: DrivePath,
+    driveFor: DriveFor,
     signal?: AbortLike
   ): Promise<DownloadFileOutcome> {
     const partial = await this.findResumablePartial(file.fileId, targetPath)
@@ -161,12 +186,13 @@ export class TransferReceiver {
 
       if (!partial) await discardPartial(finalPath)
 
-      const pending = receiveFile(finalPath, channel, {
+      const pending = receiveFile(finalPath, drive.channel, {
         transferId: file.fileId,
         expectedSize: file.size,
         signal,
         overwrite,
         resumeBits: partial?.bitmap?.serialize(),
+        wrapWriter: drive.wrapWriter,
         onProgress: (bytesTransferred) => events.progressed(bytesTransferred),
         onChunkWritten: (bitmap) => {
           progress.bitmap = bitmap
@@ -184,6 +210,10 @@ export class TransferReceiver {
         const corrupt = err instanceof Error && err.name === 'IntegrityError'
         if (corrupt) await this.discardPartials([file.fileId])
         const peerLost = toMessage(err) === PEER_DISCONNECTED_REASON
+        const next = peerLost && !signal?.aborted ? await otherDrive(file, drive, driveFor) : null
+        if (next) {
+          return await this.downloadViaDrive(file, targetPath, callbacks, next, driveFor, signal)
+        }
         const hasProgress = (this.partials.get(file.fileId)?.received ?? 0) > 0
         return events.failed(toMessage(err), {
           resumable: !corrupt && (hasProgress || peerLost),
@@ -191,7 +221,7 @@ export class TransferReceiver {
         })
       }
     } finally {
-      channel.close()
+      drive.channel.close()
     }
   }
 

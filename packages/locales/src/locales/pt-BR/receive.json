@@ -40,6 +40,11 @@
       "description": "Verifique se o AlterSend está aberto no dispositivo da outra pessoa. Isso pode levar até um minuto.",
       "label": "Procurando"
     },
+    "searchingFiles": {
+      "title": "Procurando os arquivos",
+      "description": "Isso costuma levar alguns segundos.",
+      "label": "Procurando"
+    },
     "reaching": {
       "title": "Remetente encontrado",
       "description": "Estabelecendo uma conexão segura com o dispositivo…",
@@ -73,7 +78,7 @@
   },
   "form": {
     "codeLabel": "Código de conexão",
-    "codePlaceholder": "Cole o código…",
+    "codePlaceholder": "Cole o código ou o link…",
     "orPasteCode": "ou cole o código de conexão"
   },
   "actions": {
@@ -187,6 +192,11 @@
       "label": "Retransmissor ocupado",
       "title": "Não foi possível conectar",
       "description": "A conexão direta não funcionou e o retransmissor está ocupado. Tente outra rede em um dos dispositivos."
+    },
+    "offline": {
+      "label": "Sem internet",
+      "title": "Você está offline",
+      "description": "Verifique sua conexão com a internet e tente novamente."
     }
   },
   "relayLimit": {
@@ -199,5 +209,11 @@
     "directVpn": "Ou desative a VPN nos dois",
     "directFree": "Transferências diretas são gratuitas e sem limite.",
     "directOwnRelay": "Você também pode usar seu próprio retransmissor ou desativá-lo nas configurações do retransmissor."
+  },
+  "link": {
+    "expiredLabel": "Expirado",
+    "expiredTitle": "Estes arquivos não estão mais disponíveis",
+    "goneTitle": "Estes arquivos não estão mais online",
+    "askAgain": "Peça ao remetente para enviar os arquivos novamente."
   }
 }

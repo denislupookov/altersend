@@ -1,6 +1,11 @@
 import b4a from 'b4a'
 import crypto from 'hypercore-crypto'
-import Hyperswarm, { type NoiseKeyPair, type PeerInfo, type PeerSocket } from 'hyperswarm'
+import Hyperswarm, {
+  type NoiseKeyPair,
+  type PeerInfo,
+  type PeerSocket,
+  type SwarmTopic
+} from 'hyperswarm'
 import { PeerControlChannel } from '../transfer/control-channel'
 import type {
   DeviceInvite,
@@ -16,6 +21,7 @@ import {
 } from '../rpc/events'
 import { BadRequestError, type InviteDeviceReply, type InviteResponseReply } from '../rpc/protocol'
 import { relayThrough } from '../relay/config'
+import { TopicSearch } from '../transfer/topic-search'
 import { normalizeKey } from './normalize-key'
 
 export const INVITE_WAIT_MS = 30_000
@@ -23,7 +29,8 @@ export const PUSH_GRACE_MS = 5_000
 
 export interface DiscoverySwarm {
   on(event: 'connection', listener: (socket: PeerSocket, info: PeerInfo) => void): unknown
-  join(discoveryKey: Uint8Array, opts?: { server?: boolean; client?: boolean }): unknown
+  on(event: 'ban', listener: (info: PeerInfo) => void): unknown
+  join(discoveryKey: Uint8Array, opts?: { server?: boolean; client?: boolean }): SwarmTopic
   destroy(): Promise<void>
 }
 
@@ -64,7 +71,7 @@ export class DiscoveryCoordinator {
   private swarm: DiscoverySwarm | null = null
   private readonly sessions = new Map<string, DiscoverySession>()
   private readonly sessionWaiters = new Map<string, Set<SessionWaiter>>()
-  private readonly joinedTopics = new Set<string>()
+  private readonly joinedTopics = new Map<string, SwarmTopic>()
   private readonly knownPubkeys = new Set<string>()
   private readonly pushAborts = new Set<AbortController>()
   private starting: Promise<void> | null = null
@@ -98,6 +105,7 @@ export class DiscoveryCoordinator {
     this.swarm.on('connection', (socket, info) => {
       this.handleConnection(socket, info)
     })
+    this.swarm.on('ban', (info) => info.ban(false))
     for (const peer of peers) this.joinTopic(peer.rendezvousTopic)
   }
 
@@ -146,7 +154,7 @@ export class DiscoveryCoordinator {
     const pushTimer = setTimeout(() => {
       push.pending = this.notifyOffline(peer, message, abort)
     }, PUSH_GRACE_MS)
-    const session = await this.waitForSession(normalizeKey(peer.remoteDevicePubkey))
+    const session = await this.findSession(peer)
     clearTimeout(pushTimer)
 
     if (session) {
@@ -198,7 +206,7 @@ export class DiscoveryCoordinator {
     this.knownPubkeys.add(normalizeKey(peer.remoteDevicePubkey))
     this.joinTopic(peer.rendezvousTopic)
 
-    const session = await this.waitForSession(normalizeKey(peer.remoteDevicePubkey))
+    const session = await this.findSession(peer)
     if (!session) return { delivered: false }
 
     session.control.send({ type: 'invite-response', topic, response })
@@ -245,9 +253,8 @@ export class DiscoveryCoordinator {
 
   private joinTopic(topicHex: string): void {
     if (!this.swarm || this.joinedTopics.has(topicHex)) return
-    this.joinedTopics.add(topicHex)
     const discovery = crypto.discoveryKey(b4a.from(topicHex, 'hex'))
-    this.swarm.join(discovery, { server: true, client: true })
+    this.joinedTopics.set(topicHex, this.swarm.join(discovery, { server: true, client: true }))
   }
 
   private handleConnection(socket: PeerSocket, info: PeerInfo): void {
@@ -323,6 +330,20 @@ export class DiscoveryCoordinator {
           })
         )
       })
+  }
+
+  private findSession(peer: RememberedPeer): Promise<DiscoverySession | null> {
+    const remotePubkey = normalizeKey(peer.remoteDevicePubkey)
+    const topic = this.joinedTopics.get(peer.rendezvousTopic)
+    const search = new TopicSearch(
+      () => (topic ? [topic] : []),
+      () => this.sessions.has(remotePubkey)
+    )
+    if (!this.sessions.has(remotePubkey)) {
+      search.lookNow()
+      search.start()
+    }
+    return this.waitForSession(remotePubkey).finally(() => search.stop())
   }
 
   private waitForSession(remotePubkey: string): Promise<DiscoverySession | null> {

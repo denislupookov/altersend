@@ -1,6 +1,7 @@
 import './sodium-patch'
 import b4a from 'b4a'
 import crypto from 'hypercore-crypto'
+import { hasLinkExpired, type JoinLink } from '@altersend/domain'
 import {
   connectErrorCode,
   fetchRelayLimit,
@@ -60,7 +61,7 @@ async function connectToSender(
 }
 
 export async function connect(
-  code: string,
+  link: JoinLink,
   handlers: ConnectHandlers,
   signal?: AbortSignal
 ): Promise<Connection> {
@@ -69,7 +70,8 @@ export async function connect(
   }
   throwIfAborted()
 
-  const topicHex = code.trim()
+  const topicHex = link.topic
+  const isExpired = hasLinkExpired(link.expiresAt)
   const discovery = crypto.discoveryKey(b4a.from(topicHex, 'hex'))
   const urls = relayUrls()
   const tried = new Set<string>()
@@ -91,7 +93,7 @@ export async function connect(
       throwIfAborted()
 
       handlers.onStatus?.('finding')
-      const peers = await findPeers(dht, discovery)
+      const peers = await findPeers(dht, discovery, link.expiresAt !== null)
       throwIfAborted()
 
       const connection = await connectToSender(peers, (peer) =>
@@ -103,7 +105,7 @@ export async function connect(
       return connection
     } catch (err) {
       teardown()
-      if (signal?.aborted) throw err
+      if (signal?.aborted || isExpired) throw err
       lastError = err
       if (tried.size < urls.length) console.warn('Relay attempt failed, trying next', url, err)
     } finally {

@@ -56,11 +56,13 @@
     "waitingBody": "接続が切れました。送信側が転送を再度開くと、続きから再開できます。",
     "alreadySaved": "{{total}} 個中 {{completed}} 個を保存済み",
     "tryNow": "今すぐ試す",
-    "anotherCode": "別のコード"
+    "anotherCode": "別のコード",
+    "onlineTitle": "接続が切れました",
+    "onlineBody": "インターネット接続を確認してから、続きを再開してください。"
   },
   "sendBack": {
     "title": "ファイルを送り返しますか？",
-    "description": "AlterSend アプリを入手すれば、サイズ制限なしでファイルを送れます。エンドツーエンド暗号化、アカウント不要。",
+    "description": "AlterSend アプリを入手すれば、相手に直接ファイルを送れます。エンドツーエンド暗号化、アカウント不要。",
     "maybeLater": "後で"
   },
   "tooLarge": {

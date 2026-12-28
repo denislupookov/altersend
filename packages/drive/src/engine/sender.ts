@@ -23,7 +23,7 @@ export class SenderSession {
   private readonly channel: DriveChannel
   private readonly opts: SenderOptions
   private readonly highWater: number
-  private readonly done: Promise<string>
+  private readonly done: Promise<void>
   private readonly settleWaiters: (() => void)[] = []
 
   private size = 0
@@ -34,7 +34,7 @@ export class SenderSession {
   private sending = false
   private settled = false
   private readonly ackTimeout: Timeout
-  private settle!: { resolve: (savedTo: string) => void; reject: (err: Error) => void }
+  private settle!: { resolve: () => void; reject: (err: Error) => void }
 
   constructor(reader: ChunkReader, channel: DriveChannel, opts: SenderOptions) {
     this.reader = reader
@@ -44,7 +44,7 @@ export class SenderSession {
     if (!Number.isFinite(this.highWater) || this.highWater < 0) {
       throw new RangeError('highWaterMark must be a finite non-negative number')
     }
-    this.done = new Promise<string>((resolve, reject) => {
+    this.done = new Promise<void>((resolve, reject) => {
       this.settle = { resolve, reject }
     })
     const ackMs = opts.ackTimeoutMs ?? PEER_SILENCE_TIMEOUT_MS
@@ -55,7 +55,7 @@ export class SenderSession {
     this.channel.onMessage((message) => this.onMessage(message))
   }
 
-  async start(): Promise<string> {
+  async start(): Promise<void> {
     if (this.started) throw new Error('SenderSession already started')
     this.started = true
 
@@ -93,7 +93,7 @@ export class SenderSession {
         this.settled = true
         this.releaseSettleWaiters()
         this.ackTimeout.stop()
-        this.settle.resolve(message.savedTo)
+        this.settle.resolve()
         break
       case 'cancel':
         this.fail(new Error(message.reason ?? 'Transfer cancelled by receiver'), {

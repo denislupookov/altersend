@@ -1,47 +1,67 @@
 import { describe, expect, it } from 'vitest'
-import { subscriptionSummary, type SubscriptionSummaryInput } from './summary'
+import { subscriptionPeriod, upgradeNote } from './summary'
 
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key}(${values.date})` : key
+const NOW = new Date('2026-12-24T12:00:00')
+const t = (key: string, options?: Record<string, unknown>) => `${key} ${options?.date}`
+const period = (input: Partial<Parameters<typeof subscriptionPeriod>[0]>) =>
+  subscriptionPeriod(
+    { cancelling: false, endsAt: null, validUntil: null, ...input },
+    t,
+    'en-US',
+    NOW
+  )
 
-const formatDate = (value: string) => value.slice(0, 7)
+describe('subscriptionPeriod', () => {
+  it('says until when Pro runs, without the year when it is this year', () => {
+    expect(period({ validUntil: '2026-12-29T12:00:00' })).toBe('settings:account.runsUntil Dec 29')
+  })
 
-const input = (overrides: Partial<SubscriptionSummaryInput> = {}): SubscriptionSummaryInput => ({
-  cancelling: false,
-  endsAt: null,
-  validUntil: null,
-  canOpen: false,
-  ...overrides
+  it('adds the year when it is a later one', () => {
+    expect(period({ validUntil: '2027-07-24T12:00:00' })).toBe(
+      'settings:account.runsUntil Jul 24, 2027'
+    )
+  })
+
+  it('says when a cancelled subscription ends', () => {
+    expect(
+      period({
+        cancelling: true,
+        endsAt: '2027-01-02T12:00:00',
+        validUntil: '2027-01-05T12:00:00'
+      })
+    ).toBe('settings:account.endsOn Jan 2, 2027')
+  })
+
+  it('falls back to the paid period when the end is unknown', () => {
+    expect(period({ cancelling: true, validUntil: '2027-01-05T12:00:00' })).toBe(
+      'settings:account.runsUntil Jan 5, 2027'
+    )
+  })
+
+  it('says nothing when no date is known', () => {
+    expect(period({})).toBeUndefined()
+  })
 })
 
-describe('subscriptionSummary', () => {
-  it('prefers the end date over the renewal date while cancelling', () => {
-    const summary = input({ cancelling: true, endsAt: '2030-04-01', validUntil: '2030-05-01' })
+describe('upgradeNote', () => {
+  const RUNNING = { cancelling: false, endsAt: '2027-01-02T12:00:00' }
+  const say = (key: string, values?: Record<string, unknown>) =>
+    [key, ...Object.values(values ?? {})].join(' ')
+  const note = (input: Partial<Parameters<typeof upgradeNote>[0]>) =>
+    upgradeNote({ ...RUNNING, ...input }, say, 'en-US', NOW)
 
-    expect(subscriptionSummary(summary, t, formatDate)).toBe('settings:account.endsOn(2030-04)')
+  it('has nothing to say to someone who pays monthly', () => {
+    expect(note({ interval: 'month' })).toBeNull()
+    expect(note({})).toBeNull()
   })
 
-  it('falls back to the renewal date when a cancellation has no end date', () => {
-    const summary = input({ cancelling: true, validUntil: '2030-05-01' })
-
-    expect(subscriptionSummary(summary, t, formatDate)).toBe('settings:account.untilDate(2030-05)')
+  it('explains the yearly plan to someone who pays yearly', () => {
+    expect(note({ interval: 'year' })).toBe('settings:account.upgradeYearlyOnly Max')
   })
 
-  it('appends the manage hint when the row is actionable', () => {
-    const summary = input({ validUntil: '2030-05-01', canOpen: true })
-
-    expect(subscriptionSummary(summary, t, formatDate)).toBe(
-      'settings:account.untilDate(2030-05) · settings:account.manageSubscription'
-    )
-  })
-
-  it('shows only the manage hint when no dates are known', () => {
-    expect(subscriptionSummary(input({ canOpen: true }), t, formatDate)).toBe(
-      'settings:account.manageSubscription'
-    )
-  })
-
-  it('returns null when there is nothing to show', () => {
-    expect(subscriptionSummary(input(), t, formatDate)).toBeNull()
+  it('says when a cancelled plan ends, however it is paid', () => {
+    const text = 'settings:account.upgradeAfterEnd Pro Max Jan 2, 2027'
+    expect(note({ cancelling: true, interval: 'month' })).toBe(text)
+    expect(note({ cancelling: true, interval: 'year' })).toBe(text)
   })
 })

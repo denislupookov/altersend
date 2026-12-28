@@ -7,7 +7,7 @@ import {
   Platform,
   type DimensionValue
 } from 'react-native'
-import { useTheme } from '@altersend/components'
+import { fontWeight, useTheme } from '@altersend/components'
 import { SettingsIcon } from '@altersend/components/icons'
 import { useTranslation } from '@altersend/locales'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 30,
-    fontWeight: '700',
+    fontWeight: fontWeight.fontWeightTitle,
     letterSpacing: -0.5,
     flex: 1
   },

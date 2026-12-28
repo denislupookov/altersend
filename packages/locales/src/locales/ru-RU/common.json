@@ -31,7 +31,8 @@
     "add": "Добавить",
     "showMore": "Показать ещё",
     "showLess": "Свернуть",
-    "learnMore": "Подробнее"
+    "learnMore": "Подробнее",
+    "delete": "Удалить"
   },
   "labels": {
     "settings": "Настройки",
@@ -53,6 +54,8 @@
   "files": {
     "folder": "Папка",
     "count_one": "{{count}} файл",
+    "count_few": "{{count}} файла",
+    "count_many": "{{count}} файлов",
     "count_other": "{{count}} файла",
     "photos": "Фото",
     "files": "Файлы",
@@ -61,8 +64,12 @@
     "alterSendFolder": "Папка AlterSend",
     "text": "Текст",
     "items_one": "{{count}} элемент",
+    "items_few": "{{count}} элемента",
+    "items_many": "{{count}} элементов",
     "items_other": "{{count}} элемента",
     "texts_one": "{{count}} текст",
+    "texts_few": "{{count}} текста",
+    "texts_many": "{{count}} текстов",
     "texts_other": "{{count}} текста",
     "filesGeneric": "файлы"
   },
@@ -79,6 +86,8 @@
   "whatsNew": {
     "heading": "Что нового в AlterSend {{version}}",
     "subtitle_one": "Одно, что стоит знать.",
+    "subtitle_few": "{{count}} вещи, о которых стоит знать.",
+    "subtitle_many": "{{count}} вещей, о которых стоит знать.",
     "subtitle_other": "{{count}} вещи, о которых стоит знать.",
     "rate": {
       "title": "Помогите AlterSend расти",
@@ -87,6 +96,11 @@
       "feedback": "Что-то не так? Напишите нам"
     },
     "releases": {
+      "v2_2_0": {
+        "title": "Теперь файлы могут оставаться онлайн, даже если закрыть AlterSend",
+        "description": "Включите это, когда делитесь файлами. Их можно скачивать до 7 дней.",
+        "descriptionFree": "Включите это, когда делитесь файлами. Их можно скачивать до 7 дней. Это входит в Pro."
+      },
       "v2_1_0": {
         "support": {
           "title": "Помогите AlterSend жить дальше",
@@ -137,10 +151,14 @@
   },
   "confirm": {
     "leaveShareSession": "Выход завершит активный сеанс отправки. Продолжить?",
-    "leaveReceiveSession": "Выход завершит активный сеанс получения. Продолжить?"
+    "leaveReceiveSession": "Выход завершит активный сеанс получения. Продолжить?",
+    "leaveUploadTitle": "Завершить сеанс?",
+    "leaveUpload": "Файлы продолжат загружаться в разделе «Общие». После этого код и ссылка снова заработают."
   },
   "units": {
     "chars_one": "{{count}} символ",
+    "chars_few": "{{count}} символа",
+    "chars_many": "{{count}} символов",
     "chars_other": "{{count}} символа"
   },
   "transfer": {
@@ -151,6 +169,26 @@
     "durationHours": "{{hours}} ч",
     "durationHoursMinutes": "{{hours}} ч {{minutes}} мин"
   },
+  "ago": {
+    "now": "только что",
+    "minutes": "{{count}} мин назад",
+    "hours_one": "{{count}} час назад",
+    "hours_few": "{{count}} часа назад",
+    "hours_many": "{{count}} часов назад",
+    "hours_other": "{{count}} часа назад",
+    "days_one": "{{count}} день назад",
+    "days_few": "{{count}} дня назад",
+    "days_many": "{{count}} дней назад",
+    "days_other": "{{count}} дня назад",
+    "months_one": "{{count}} месяц назад",
+    "months_few": "{{count}} месяца назад",
+    "months_many": "{{count}} месяцев назад",
+    "months_other": "{{count}} месяца назад",
+    "years_one": "{{count}} год назад",
+    "years_few": "{{count}} года назад",
+    "years_many": "{{count}} лет назад",
+    "years_other": "{{count}} года назад"
+  },
   "backgroundTransfer": {
     "channelName": "Передача файлов",
     "sending": "Отправка файлов",
@@ -159,12 +197,18 @@
     "progress": "{{percent}}% · {{transferred}} / {{total}}",
     "waiting": "Ожидание получателя",
     "devicesConnected_one": "{{count}} устройство подключено",
+    "devicesConnected_few": "{{count}} устройства подключено",
+    "devicesConnected_many": "{{count}} устройств подключено",
     "devicesConnected_other": "{{count}} устройства подключено",
     "devicesReceived_one": "{{count}} устройство получило · ожидание",
+    "devicesReceived_few": "{{count}} устройства получили · ожидание",
+    "devicesReceived_many": "{{count}} устройств получили · ожидание",
     "devicesReceived_other": "{{count}} устройства получили · ожидание",
     "sentTo": "Файлы отправлены на {{device}}",
     "someDevice": "устройство",
-    "received": "Файлы получены"
+    "received": "Файлы получены",
+    "keepingOnline": "Файлы загружаются онлайн",
+    "finishLink": "Откройте AlterSend, чтобы закончить загрузку"
   },
   "pushInvite": {
     "channel": "Входящие файлы",

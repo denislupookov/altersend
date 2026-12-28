@@ -2,7 +2,7 @@
   "steps": {
     "welcome": {
       "title": "Sende jede Datei an jeden",
-      "description": "Jede Größe, überall. Kein Konto, kein Cloud-Speicher."
+      "description": "Kein Konto nötig. Ende-zu-Ende-verschlüsselt."
     },
     "receive": {
       "title": "Sie brauchen kein Konto",
@@ -10,7 +10,11 @@
     },
     "private": {
       "title": "Direkt von dir zu ihnen",
-      "description": "Dazwischen wird nichts gespeichert, also lass AlterSend offen, bis alles fertig ist."
+      "description": "Dateien gehen direkt zu ihnen, also lass AlterSend offen, bis alles fertig ist."
+    },
+    "keepOnline": {
+      "title": "Schließ AlterSend, Dateien bleiben online",
+      "description": "Schalte mit Pro beim Teilen „Dateien online halten“ ein. Andere können bis zu 7 Tage lang herunterladen, und wir können deine Dateien nicht lesen."
     },
     "network": {
       "title": "Funktioniert in jedem Netzwerk",

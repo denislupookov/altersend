@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, useTheme } from '@altersend/components'
+import { Button, fontWeight, useTheme } from '@altersend/components'
 import { useTranslation } from '@altersend/locales'
 import { appStoreUrl, playStoreUrl } from '@altersend/domain'
 import { Linking, Platform, StyleSheet, View } from 'react-native'
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 19,
-    fontWeight: '700',
+    fontWeight: fontWeight.fontWeightTitle,
     textAlign: 'center',
     marginTop: 10
   },

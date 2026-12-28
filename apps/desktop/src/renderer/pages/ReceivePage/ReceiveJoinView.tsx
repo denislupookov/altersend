@@ -4,8 +4,8 @@ import { ClipboardIcon, DownloadIcon, QrCodeIcon } from '@altersend/components/i
 import {
   getDisplayError,
   getTransferErrorCode,
-  isValidJoinCode,
   joinSession,
+  parseJoinLink,
   TRANSFER_ERROR_CODES,
   type TransferErrorCode,
   useTransferStore
@@ -32,9 +32,9 @@ export function ReceiveJoinView() {
   }
 
   const trimmedJoinKey = joinKey.trim()
-  const isValidJoinKey = isValidJoinCode(trimmedJoinKey)
+  const link = parseJoinLink(trimmedJoinKey)
   const joinKeyError =
-    showValidation && trimmedJoinKey.length > 0 && !isValidJoinKey
+    showValidation && trimmedJoinKey.length > 0 && !link
       ? t('receive:errors.invalidKey')
       : (getDisplayError(t, localErrorCode, { invalidTopicKey: 'receive:errors.invalidKey' }) ??
         displayStoreError ??
@@ -42,11 +42,11 @@ export function ReceiveJoinView() {
 
   const join = async () => {
     setShowValidation(true)
-    if (!isValidJoinKey) return
+    if (!link) return
     try {
       setIsJoining(true)
       setLocalErrorCode(null)
-      await joinSession(trimmedJoinKey)
+      await joinSession(link.topic, link.expiresAt)
     } catch (error) {
       setIsJoining(false)
       setLocalErrorCode(getTransferErrorCode(error, TRANSFER_ERROR_CODES.joinFailed))

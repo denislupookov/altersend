@@ -31,7 +31,8 @@
     "add": "추가",
     "showMore": "더 보기",
     "showLess": "접기",
-    "learnMore": "자세히 보기"
+    "learnMore": "자세히 보기",
+    "delete": "삭제"
   },
   "labels": {
     "settings": "설정",
@@ -87,6 +88,11 @@
       "feedback": "불만이 있으신가요? 피드백 보내기"
     },
     "releases": {
+      "v2_2_0": {
+        "title": "이제 AlterSend를 닫아도 파일을 온라인으로 유지할 수 있습니다",
+        "description": "공유할 때 켜세요. 최대 7일 동안 다운로드할 수 있습니다.",
+        "descriptionFree": "공유할 때 켜세요. 최대 7일 동안 다운로드할 수 있습니다. Pro에 포함되어 있습니다."
+      },
       "v2_1_0": {
         "support": {
           "title": "AlterSend를 지켜 주세요",
@@ -137,7 +143,9 @@
   },
   "confirm": {
     "leaveShareSession": "나가면 활성 공유 세션이 종료됩니다. 계속하다?",
-    "leaveReceiveSession": "나가면 활성 수신 세션이 종료됩니다. 계속하다?"
+    "leaveReceiveSession": "나가면 활성 수신 세션이 종료됩니다. 계속하다?",
+    "leaveUploadTitle": "세션을 종료할까요?",
+    "leaveUpload": "파일은 '공유됨'에서 계속 업로드됩니다. 끝나면 코드와 링크가 다시 작동합니다."
   },
   "units": {
     "chars_one": "{{count}}자",
@@ -150,6 +158,18 @@
     "durationMinutesSeconds": "{{minutes}}분 {{seconds}}초",
     "durationHours": "{{hours}}시간",
     "durationHoursMinutes": "{{hours}}시간 {{minutes}}분"
+  },
+  "ago": {
+    "now": "방금",
+    "minutes": "{{count}}분 전",
+    "hours_one": "{{count}}시간 전",
+    "hours_other": "{{count}}시간 전",
+    "days_one": "{{count}}일 전",
+    "days_other": "{{count}}일 전",
+    "months_one": "{{count}}개월 전",
+    "months_other": "{{count}}개월 전",
+    "years_one": "{{count}}년 전",
+    "years_other": "{{count}}년 전"
   },
   "backgroundTransfer": {
     "channelName": "파일 전송",
@@ -164,7 +184,9 @@
     "devicesReceived_other": "{{count}}대 수신 완료 · 대기 중",
     "sentTo": "{{device}}(으)로 파일을 보냈습니다",
     "someDevice": "기기",
-    "received": "파일을 받았습니다"
+    "received": "파일을 받았습니다",
+    "keepingOnline": "파일을 온라인으로 올리는 중",
+    "finishLink": "AlterSend를 열어 업로드를 완료하세요"
   },
   "pushInvite": {
     "channel": "받는 파일",

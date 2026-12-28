@@ -1,0 +1,6 @@
+export { fetchManifest } from './fetch-manifest'
+export type { SeedManifest } from './manifest'
+export { MANIFEST_BLOB_ID } from './protocol'
+export { contentKey } from '../transfer/crypto/content-key'
+export { counterBlock } from '../transfer/crypto/counter-block'
+export { DecryptingWriter } from '../transfer/crypto/decrypting-writer'

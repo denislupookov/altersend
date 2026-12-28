@@ -8,6 +8,7 @@ export type ExternalLinkProps = {
   children?: ReactNode
   icon?: ReactNode
   inline?: boolean
+  tone?: 'default' | 'info'
   style?: Parameters<typeof html.a>[0]['style']
 }
 
@@ -17,6 +18,7 @@ export function ExternalLink({
   children,
   icon,
   inline = false,
+  tone = 'default',
   style
 }: ExternalLinkProps) {
   return (
@@ -25,7 +27,7 @@ export function ExternalLink({
       target={onPress ? undefined : '_blank'}
       rel={onPress ? undefined : 'noopener noreferrer'}
       onClick={onPress}
-      style={[inline ? styles.inline : styles.link, style ?? null]}
+      style={[inline ? styles.inline : styles.link, tone === 'info' && styles.info, style ?? null]}
     >
       {children}
       {icon && <html.span style={styles.icon}>{icon}</html.span>}

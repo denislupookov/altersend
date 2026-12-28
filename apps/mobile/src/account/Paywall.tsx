@@ -1,13 +1,16 @@
 import { useEffect } from 'react'
-import { Platform, StyleSheet, View } from 'react-native'
-import { Button, ExternalLink, useTheme } from '@altersend/components'
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { Button, ExternalLink, fontWeight, useTheme } from '@altersend/components'
 import { CheckIcon } from '@altersend/components/icons'
 import { useTranslation } from '@altersend/locales'
 import {
-  WEB_LINK_MAX_LABEL,
+  paywallText,
+  planBenefits,
   planRows,
   privacyPolicyUrl,
-  termsOfServiceUrl
+  termsOfServiceUrl,
+  upgradeNote,
+  usePlanSpace
 } from '@altersend/domain'
 import { Layout } from '@/src/components'
 import { Text } from '@/src/components/ThemedText'
@@ -17,53 +20,60 @@ import PrivateSharingSvg from '../../../../assets/private-sharing.svg'
 import { DismissRow } from './DismissRow'
 import { openExternalUrl } from './openExternalUrl'
 import { PlanOption } from './PlanOption'
+import { TierSwitch } from './TierSwitch'
 import type { AccountPhaseProps } from './types'
 
 const ILLUSTRATION_HEIGHT = 132
+const SHORT_SCREEN_HEIGHT = 700
 
 const RENEWAL_KEY =
   Platform.OS === 'ios' ? 'settings:account.renewalIos' : 'settings:account.renewalAndroid'
 
 export function Paywall({ model, errorText, onDismiss }: AccountPhaseProps) {
-  const { t } = useTranslation(['settings', 'common'])
+  const { t, i18n } = useTranslation(['settings', 'common', 'send'])
   const restore = model.store?.restore
   const { theme } = useTheme()
   const c = theme.colors
+  const isShort = useWindowDimensions().height < SHORT_SCREEN_HEIGHT
   const { prepareStore } = model
+  const isMember = model.currentTier !== null
+  const hasSwitch = !isMember && Boolean(model.offers.max)
+  const text = paywallText(t, model.tier, isMember)
+  const benefits = planBenefits(t, model.tier, usePlanSpace())
+  const language = i18n.resolvedLanguage ?? i18n.language
+  const planNote = model.canUpgrade ? upgradeNote(model.subscription, t, language) : null
+  const note = model.storeUnavailable ? t('settings:account.storeUnavailable') : planNote
+  const isBlocked = isMember && !model.canUpgradeNow
+  const rows = planRows(t, model.prices).filter(
+    ({ plan }) => !model.isYearlyOnly || plan === model.plan
+  )
 
   useEffect(() => prepareStore(), [prepareStore])
 
-  const benefits = [
-    t('settings:account.benefitRelay'),
-    t('settings:account.benefitWebLinks', { limit: WEB_LINK_MAX_LABEL }),
-    t('settings:account.featurePriority'),
-    t('settings:account.benefitDirectFree')
-  ]
-
   const footer = (
     <View style={styles.footer}>
-      {errorText ? <Text style={[styles.error, { color: c.colorDanger }]}>{errorText}</Text> : null}
+      {errorText && !isBlocked ? (
+        <Text style={[styles.error, { color: c.colorDanger }]}>{errorText}</Text>
+      ) : null}
 
       <Button
         size='lg'
         width='full'
         loading={model.busy}
-        disabled={!purchasesReady || model.storeUnavailable}
+        disabled={!purchasesReady || model.storeUnavailable || isBlocked}
         onClick={model.startUpgrade}
       >
-        {t('settings:account.getPro')}
+        {text.button}
       </Button>
 
-      {model.storeUnavailable ? (
-        <Text style={[styles.note, { color: c.colorTextSecondary }]}>
-          {t('settings:account.storeUnavailable')}
-        </Text>
-      ) : null}
+      {note ? <Text style={[styles.note, { color: c.colorTextSecondary }]}>{note}</Text> : null}
 
       <View style={styles.links}>
-        <ExternalLink onPress={model.busy ? undefined : model.showEntry}>
-          {t('settings:account.haveCodeLink')}
-        </ExternalLink>
+        {isMember ? null : (
+          <ExternalLink onPress={model.busy ? undefined : model.showEntry}>
+            {t('settings:account.haveCodeLink')}
+          </ExternalLink>
+        )}
         {model.store ? (
           <ExternalLink onPress={() => restore?.().then((ok) => ok && successTap())}>
             {t('settings:account.restore')}
@@ -85,18 +95,20 @@ export function Paywall({ model, errorText, onDismiss }: AccountPhaseProps) {
     <Layout compactTop footer={footer}>
       <DismissRow onDismiss={onDismiss} />
 
-      <View style={styles.hero}>
-        <PrivateSharingSvg height={ILLUSTRATION_HEIGHT} />
-      </View>
+      {isShort ? null : (
+        <View pointerEvents='none' style={[styles.hero, hasSwitch && styles.heroRaised]}>
+          <PrivateSharingSvg height={ILLUSTRATION_HEIGHT} />
+        </View>
+      )}
 
-      <Text style={[styles.title, { color: c.colorTextPrimary }]}>
-        {t('settings:account.paywallTitle')}
+      <Text style={[styles.title, isShort && styles.titleRaised, { color: c.colorTextPrimary }]}>
+        {text.title}
       </Text>
-      <Text style={[styles.lead, { color: c.colorTextSecondary }]}>
-        {t('settings:account.paywallLead')}
-      </Text>
+      <Text style={[styles.lead, { color: c.colorTextSecondary }]}>{text.lead}</Text>
 
-      <View style={styles.benefits}>
+      {hasSwitch ? <TierSwitch model={model} /> : null}
+
+      <View style={[styles.benefits, hasSwitch && styles.benefitsSteady]}>
         {benefits.map((benefit) => (
           <View key={benefit} style={styles.benefit}>
             <View style={[styles.check, { backgroundColor: c.colorInfoSubtle }]}>
@@ -108,7 +120,7 @@ export function Paywall({ model, errorText, onDismiss }: AccountPhaseProps) {
       </View>
 
       <View style={styles.plans}>
-        {planRows(t, model.prices).map((row) => (
+        {rows.map((row) => (
           <PlanOption
             key={row.plan}
             row={row}
@@ -123,16 +135,19 @@ export function Paywall({ model, errorText, onDismiss }: AccountPhaseProps) {
 
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', marginTop: 4 },
+  heroRaised: { marginTop: -32 },
   title: {
     marginTop: 14,
     fontSize: 30,
-    fontWeight: '700',
+    fontWeight: fontWeight.fontWeightTitle,
     letterSpacing: -0.8,
     lineHeight: 35,
     textAlign: 'center'
   },
+  titleRaised: { marginTop: -32 },
   lead: { marginTop: 8, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   benefits: { marginTop: 18, gap: 12, paddingHorizontal: 6 },
+  benefitsSteady: { minHeight: 168 },
   benefit: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   check: {
     width: 24,

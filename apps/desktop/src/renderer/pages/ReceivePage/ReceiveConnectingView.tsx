@@ -1,7 +1,7 @@
 import { ExternalLink, StatusState } from '@altersend/components'
 import { useConnectingStatus } from '@altersend/domain'
 import { Trans, useTranslation } from '@altersend/locales'
-import { openSettingsPanel } from '../../components/Settings'
+import { openPaywall } from '../../components/PaywallWindow'
 
 export function ReceiveConnectingView() {
   const { t } = useTranslation(['receive'])
@@ -16,7 +16,7 @@ export function ReceiveConnectingView() {
               ns='receive'
               i18nKey='page.relayBusy.proOffer'
               components={{
-                pro: <ExternalLink inline onPress={() => openSettingsPanel('account')} />
+                pro: <ExternalLink inline onPress={() => openPaywall()} />
               }}
             />
           </p>

@@ -30,7 +30,8 @@ describe('getConnectingStatus', () => {
     relayBusy: false,
     stage: 'searching' as const,
     reason: null,
-    peerCount: 0
+    peerCount: 0,
+    isOnlineLink: false
   }
 
   it('says it is looking for the sender first', () => {
@@ -56,6 +57,21 @@ describe('getConnectingStatus', () => {
 
   it('falls back to searching before any stage arrives', () => {
     expect(getConnectingStatusKey({ ...connecting, stage: null })).toBe('searching')
+  })
+
+  it('looks for the files, not the sender, when they are kept online', () => {
+    const online = { ...connecting, isOnlineLink: true }
+    expect(getConnectingStatus(t, online)).toEqual({
+      tone: 'neutral',
+      active: true,
+      label: 'receive:page.searchingFiles.label',
+      title: 'receive:page.searchingFiles.title',
+      description: 'receive:page.searchingFiles.description'
+    })
+    expect(getConnectingStatusKey({ ...online, stage: 'reaching' })).toBe('searchingFiles')
+    expect(getConnectingStatusKey({ ...online, stage: 'relaying' })).toBe('relaying')
+    expect(getConnectingStatusKey({ ...online, reason: 'relay-off' })).toBe('relayOff')
+    expect(getConnectingStatusKey({ ...online, peerCount: 1 })).toBe('handshake')
   })
 
   it('explains a blocked path when the relay is off', () => {

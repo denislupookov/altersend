@@ -4,6 +4,7 @@ import Stream from '@hyperswarm/dht-relay/ws'
 import { CONNECT_ERROR_CODES, type ConnectErrorCode, type Peer, type RelayDHT } from './types'
 
 const LOOKUP_ATTEMPTS = 15
+const ONLINE_LINK_LOOKUP_ATTEMPTS = 4
 const LOOKUP_INTERVAL_MS = 1000
 const RELAY_TIMEOUT_MS = 15000
 
@@ -122,8 +123,13 @@ export function relayReady(dht: RelayDHT): Promise<void> {
   return withTimeout(dht.ready(), RELAY_TIMEOUT_MS, 'relayUnreachable')
 }
 
-export async function findPeers(dht: RelayDHT, discovery: Uint8Array): Promise<Peer[]> {
-  for (let attempt = 0; attempt < LOOKUP_ATTEMPTS; attempt++) {
+export async function findPeers(
+  dht: RelayDHT,
+  discovery: Uint8Array,
+  isOnlineLink: boolean
+): Promise<Peer[]> {
+  const attempts = isOnlineLink ? ONLINE_LINK_LOOKUP_ATTEMPTS : LOOKUP_ATTEMPTS
+  for (let attempt = 0; attempt < attempts; attempt++) {
     const peers = await new Promise<Peer[]>((resolve) => {
       const query = dht.lookup(discovery)
       const found = new Map<string, Peer>()

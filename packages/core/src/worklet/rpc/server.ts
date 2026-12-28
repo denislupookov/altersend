@@ -24,7 +24,16 @@ const IMMEDIATE_METHODS = new Set<TransferMethod>([
   'inviteDevice',
   'respondToInvite',
   'pushRoutes',
-  'openPushInvite'
+  'openPushInvite',
+  'seedTransfer',
+  'cancelSeed',
+  'removeSeed',
+  'canSeed',
+  'pauseSeed',
+  'resumeSeed',
+  'heldSeeds',
+  'seedAccount',
+  'seedPlanLimits'
 ])
 
 export function runsWithoutWaiting(method: TransferMethod): boolean {

@@ -283,6 +283,25 @@ describe('isValidControlMessage', () => {
     })
   })
 
+  describe('seeded-share', () => {
+    it('accepts whole, non-negative sizes only', () => {
+      const share = { ...base, type: 'seeded-share', manifestSize: 200, expiresAt: 1000 }
+      expect(isValidControlMessage(share)).toBe(true)
+      expect(isValidControlMessage({ ...share, manifestSize: -1 })).toBe(false)
+      expect(isValidControlMessage({ ...share, expiresAt: 'soon' })).toBe(false)
+    })
+  })
+
+  describe('online-copy', () => {
+    it('accepts an end time, or zero for none', () => {
+      const copy = { ...base, type: 'online-copy' }
+      expect(isValidControlMessage({ ...copy, expiresAt: 1000 })).toBe(true)
+      expect(isValidControlMessage({ ...copy, expiresAt: 0 })).toBe(true)
+      expect(isValidControlMessage(copy)).toBe(false)
+      expect(isValidControlMessage({ ...copy, expiresAt: 'soon' })).toBe(false)
+    })
+  })
+
   describe('challenge / auth', () => {
     const nonce = 'ab'.repeat(32)
     const proof = 'cd'.repeat(32)

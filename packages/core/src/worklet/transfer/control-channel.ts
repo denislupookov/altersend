@@ -30,6 +30,7 @@ export interface TransferReady {
   transferId: string
   files: TransferOffer[]
   peer?: string
+  expiresAt?: number
 }
 
 export interface TransferStart {
@@ -143,6 +144,22 @@ interface ProStatus {
   pro: boolean
 }
 
+interface OnlineCopy {
+  type: 'online-copy'
+  expiresAt: number
+}
+
+export interface SeededShare {
+  type: 'seeded-share'
+  manifestSize: number
+  expiresAt: number
+}
+
+interface SeededFetch {
+  type: 'seeded-fetch'
+  blobId: string
+}
+
 export type PeerControlMessage =
   | TransferStart
   | TransferReady
@@ -161,6 +178,9 @@ export type PeerControlMessage =
   | WebRelayConnection
   | SessionEnd
   | ProStatus
+  | OnlineCopy
+  | SeededShare
+  | SeededFetch
 
 type PeerControlHandler = (message: PeerControlMessage) => void
 

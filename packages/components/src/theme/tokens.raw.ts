@@ -130,6 +130,7 @@ export const rawTokens = {
     fontWeightMedium: "500",
     fontWeightSemibold: "600",
     fontWeightBold: "700",
+    fontWeightTitle: "500",
   },
   lineHeight: {
     lineHeightTight: "1.2",

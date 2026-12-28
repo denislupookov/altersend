@@ -8,7 +8,7 @@ import {
 } from 'expo-camera'
 import * as ImagePicker from 'expo-image-picker'
 import * as Haptics from 'expo-haptics'
-import { Button, useTheme, withAlpha } from '@altersend/components'
+import { Button, fontWeight, useTheme, withAlpha } from '@altersend/components'
 import { extractJoinCode, joinPairingSession, useTransferStore } from '@altersend/domain'
 import { useTranslation } from '@altersend/locales'
 import { BottomSheet } from '../BottomSheet'
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingHorizontal: 24
   },
-  permissionTitle: { fontSize: 18, fontWeight: '700', textAlign: 'center' },
+  permissionTitle: { fontSize: 18, fontWeight: fontWeight.fontWeightTitle, textAlign: 'center' },
   permissionText: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
   statusOverlay: {
     ...StyleSheet.absoluteFill,

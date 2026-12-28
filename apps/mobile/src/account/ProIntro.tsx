@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { Button, useTheme } from '@altersend/components'
+import { Button, fontWeight, useTheme } from '@altersend/components'
 import {
   CodeIcon,
   DiscordIcon,
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   title: {
     marginTop: 22,
     fontSize: 30,
-    fontWeight: '700',
+    fontWeight: fontWeight.fontWeightTitle,
     letterSpacing: -0.8,
     lineHeight: 35,
     textAlign: 'center'

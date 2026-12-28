@@ -2,7 +2,7 @@
   "steps": {
     "welcome": {
       "title": "任何文件，发给任何人",
-      "description": "任意大小，随时随地。无需账号，不用云存储。"
+      "description": "无需账号。端到端加密。"
     },
     "receive": {
       "title": "对方无需账号",
@@ -10,7 +10,11 @@
     },
     "private": {
       "title": "从你直接到对方",
-      "description": "中间不存储任何内容，所以请保持 AlterSend 打开直到完成。"
+      "description": "文件会直接传给对方，所以请保持 AlterSend 打开直到完成。"
+    },
+    "keepOnline": {
+      "title": "关闭 AlterSend，文件仍在线",
+      "description": "使用 Pro，分享时开启“让文件保持在线”。文件最长可供下载 7 天，我们无法读取你的文件。"
     },
     "network": {
       "title": "任何网络都能用",

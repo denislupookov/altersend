@@ -91,6 +91,9 @@ export const bridgeApi = {
   saveAccountCode(contents: string, defaultName: string) {
     return requireBridge().saveAccountCode(contents, defaultName)
   },
+  revealWindow() {
+    return requireBridge().revealWindow()
+  },
   appRestart() {
     return requireBridge().appRestart()
   },

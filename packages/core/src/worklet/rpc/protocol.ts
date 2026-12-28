@@ -16,6 +16,14 @@ import type {
   TransferErrorCode,
   TransferRole
 } from './events'
+import type { SeedSummary } from '../seed/held-upload'
+import type {
+  PlanLimits,
+  SeedExpiryDays,
+  SeedRejectCode,
+  StoredShare,
+  UnfinishedShare
+} from '../seed/protocol'
 import { API, API_BY_VALUE } from './commands'
 import type { TransferMethod } from './commands'
 
@@ -121,6 +129,7 @@ export type CustomRelayInput =
 export interface SetRelayConfigInput {
   enabled: boolean
   proToken?: string | null
+  accountToken?: string | null
   customRelay?: CustomRelayInput | null
   customRelayFallback?: boolean
 }
@@ -129,6 +138,46 @@ export interface SetRelayConfigReply {
   enabled: boolean
   keyCount: number
 }
+
+export type { PlanLimits, SeedSummary }
+
+export interface SeedTransferInput {
+  expiresInDays: SeedExpiryDays
+  summary: SeedSummary
+}
+
+export type SeedFailure = SeedRejectCode | 'unavailable' | 'cancelled' | 'paused'
+
+export type SeedTransferReply = { ok: true; expiresAt: number } | { ok: false; reason: SeedFailure }
+
+export type RemoveSeedInput = { topic: string } | { discoveryKey: string }
+
+export type RemoveSeedReply = { ok: true; pending: boolean } | { ok: false; reason: SeedFailure }
+
+export interface HeldSeed {
+  topic: string
+  expiresInDays: SeedExpiryDays
+  summary: SeedSummary
+  bytesTransferred: number
+  totalBytes: number
+  holdEndsAt: number
+  active: boolean
+}
+
+export type AccountLink = StoredShare & { topic: string | null }
+
+export type AccountUpload = UnfinishedShare & { topic: string | null }
+
+export interface SeedAccount {
+  links: AccountLink[]
+  uploads: AccountUpload[]
+  used: number
+  limit: number
+}
+
+export type SeedAccountReply =
+  | ({ ok: true; finishedUploads: string[] } & SeedAccount)
+  | { ok: false; reason: SeedFailure }
 
 export interface TestCustomRelayReply {
   ok: boolean
@@ -203,6 +252,15 @@ export interface TransferRPC {
   checkNetwork(): Promise<NetworkCheckReply>
   pushRoutes(): Promise<PushRouteInfo[]>
   openPushInvite(payload: string): Promise<boolean>
+  seedTransfer(input: SeedTransferInput): Promise<SeedTransferReply>
+  cancelSeed(topic: string): Promise<void>
+  removeSeed(input: RemoveSeedInput): Promise<RemoveSeedReply>
+  canSeed(): Promise<boolean>
+  pauseSeed(topic: string): Promise<void>
+  resumeSeed(topic: string): Promise<SeedTransferReply>
+  heldSeeds(): Promise<HeldSeed[]>
+  seedAccount(topics: string[]): Promise<SeedAccountReply>
+  seedPlanLimits(): Promise<PlanLimits | null>
 }
 
 export class BadRequestError extends Error {

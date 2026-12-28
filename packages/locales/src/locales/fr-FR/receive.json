@@ -40,6 +40,11 @@
       "description": "Vérifiez qu’AlterSend est ouvert sur son appareil. Cela peut prendre jusqu’à une minute.",
       "label": "Recherche"
     },
+    "searchingFiles": {
+      "title": "Recherche des fichiers",
+      "description": "Cela prend généralement quelques secondes.",
+      "label": "Recherche"
+    },
     "reaching": {
       "title": "Expéditeur trouvé",
       "description": "Établissement d’une connexion sécurisée avec son appareil…",
@@ -73,7 +78,7 @@
   },
   "form": {
     "codeLabel": "Code de connexion",
-    "codePlaceholder": "Collez le code…",
+    "codePlaceholder": "Collez le code ou le lien…",
     "orPasteCode": "ou collez le code de connexion"
   },
   "actions": {
@@ -187,6 +192,11 @@
       "label": "Relais saturé",
       "title": "Connexion impossible",
       "description": "La connexion directe n’a pas fonctionné et le relais est saturé. Essayez un autre réseau sur l’un des appareils."
+    },
+    "offline": {
+      "label": "Hors ligne",
+      "title": "Vous êtes hors ligne",
+      "description": "Vérifiez votre connexion Internet, puis réessayez."
     }
   },
   "relayLimit": {
@@ -199,5 +209,11 @@
     "directVpn": "Ou désactivez le VPN sur les deux",
     "directFree": "Les transferts directs sont gratuits et sans limite.",
     "directOwnRelay": "Vous pouvez aussi utiliser votre propre relais, ou désactiver le relais, dans les réglages du relais."
+  },
+  "link": {
+    "expiredLabel": "Expiré",
+    "expiredTitle": "Ces fichiers ne sont plus disponibles",
+    "goneTitle": "Ces fichiers ne sont plus en ligne",
+    "askAgain": "Demandez à l’expéditeur de renvoyer les fichiers."
   }
 }

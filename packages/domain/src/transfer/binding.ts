@@ -2,6 +2,7 @@ import { dispatchToTransferStore, transferStore } from './store'
 import { getAppActive } from './effects/appActive'
 import { getTransferDebugMessage, getTransferErrorCode } from './errors'
 import { TRANSFER_ERROR_CODES } from './types'
+import { reportUpload } from '../links/linksStore'
 import type { SharingStatusEvent } from '../send/draftModel'
 import type { RendererTransferEvent, TransferRPC } from '@altersend/core'
 
@@ -56,7 +57,8 @@ function dispatchRendererEvent(event: RendererTransferEvent): void {
       return dispatchToTransferStore({
         type: 'transfer_ready',
         files: event.files,
-        peer: event.peer
+        peer: event.peer,
+        expiresAt: event.expiresAt
       })
     case 'role':
       if (event.role === null) discardPendingProgress()
@@ -168,6 +170,17 @@ function dispatchStatusEvent(event: StatusEvent): void {
       return queueProgress(`peer:${event.peer ?? ''}:${event.fileId ?? ''}`, () =>
         dispatchToTransferStore({ type: 'peer_download_event', event })
       )
+    case 'seed-progress':
+      return queueProgress(`seed:${event.topic ?? ''}`, () =>
+        reportUpload(event.topic ?? '', {
+          phase: 'uploading',
+          bytesTransferred: event.bytesTransferred ?? 0,
+          totalBytes: event.totalBytes ?? 0
+        })
+      )
+    case 'seed-waiting':
+      flushProgress()
+      return reportUpload(event.topic ?? '', { phase: 'waiting' })
     case 'peer-download-started':
     case 'peer-downloaded':
     case 'peer-download-failed':

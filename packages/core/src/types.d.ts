@@ -48,6 +48,7 @@ declare module 'hyperswarm' {
   }
   export interface PeerInfo {
     publicKey: Uint8Array
+    ban(banned: boolean): void
   }
   export interface PeerSocket {
     handshakeHash: Uint8Array | null
@@ -57,7 +58,10 @@ declare module 'hyperswarm' {
     on(event: 'error', cb: (err: Error) => void): this
     destroy(err?: Error): void
   }
-  export interface SwarmDiscoverySession {
+  export interface SwarmTopic {
+    refresh(): Promise<boolean | undefined>
+  }
+  export interface SwarmDiscoverySession extends SwarmTopic {
     flushed(): Promise<void>
   }
 
@@ -68,7 +72,11 @@ declare module 'hyperswarm' {
       relayThrough?: ((force: boolean, swarm: unknown) => Uint8Array[] | null) | Uint8Array[] | null
     })
     readonly dht: {
+      readonly online: boolean
+      readonly randomized: boolean
+      readonly stats: { requests: { responses: number } }
       connect(publicKey: Uint8Array, opts?: unknown): unknown
+      fullyBootstrapped(): Promise<void>
     }
     readonly connecting: number
     join(
@@ -76,9 +84,11 @@ declare module 'hyperswarm' {
       opts?: { server?: boolean; client?: boolean }
     ): SwarmDiscoverySession
     leave(discoveryKey: Uint8Array): unknown
+    topics(): Iterable<SwarmTopic>
     destroy(): Promise<void>
     on(event: 'connection', cb: (socket: PeerSocket, info: PeerInfo) => void): this
     on(event: 'update', cb: () => void): this
+    on(event: 'ban', cb: (info: PeerInfo) => void): this
   }
 }
 
@@ -89,6 +99,11 @@ declare module 'hyperdht' {
     signature: Uint8Array
   }
   export default class HyperDHT {
+    readonly online: boolean
+    readonly randomized: boolean
+    readonly stats: { requests: { responses: number } }
+    constructor(opts?: { bootstrap?: unknown })
+    fullyBootstrapped(): Promise<void>
     mutableGet(
       publicKey: Uint8Array,
       opts?: { latest?: boolean; seq?: number }
@@ -219,6 +234,7 @@ declare module 'bare-fs' {
   }
   interface Stats {
     size: number
+    mtimeMs: number
     isFile(): boolean
   }
 
@@ -236,6 +252,7 @@ declare module 'bare-fs' {
     writeFile(path: string, data: string, encoding: BufferEncoding): Promise<void>
     rename(from: string, to: string): Promise<void>
     mkdir(path: string, opts?: MkdirOptions): Promise<void>
+    readdir(path: string): Promise<string[]>
     stat(path: string): Promise<Stats>
   }
 

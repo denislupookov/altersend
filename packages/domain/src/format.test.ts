@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatDuration, formatFileSize, formatTransferRate, formatTransferSpeed } from './format'
+import {
+  formatDuration,
+  formatFileSize,
+  formatRelativeTime,
+  formatTransferRate,
+  formatTransferSpeed
+} from './format'
 
 describe('formatFileSize', () => {
   it('formats bytes when under 1 KB', () => {
@@ -81,5 +87,30 @@ describe('formatTransferRate', () => {
     expect(formatTransferRate({ bytesPerSecond: 1024 * 1024, etaSeconds: 90 }, t)).toBe(
       '1.0 MB/s · 1m 30s left'
     )
+  })
+})
+
+describe('formatRelativeTime', () => {
+  const NOW = 1_800_000_000_000
+  const MINUTE = 60_000
+  const DAY = 24 * 60 * MINUTE
+  const said = (ago: number) =>
+    formatRelativeTime(NOW - ago, (key, options) => `${key} ${options?.count ?? ''}`.trim(), NOW)
+
+  it.each([
+    [-MINUTE, 'common:ago.now'],
+    [MINUTE - 1, 'common:ago.now'],
+    [MINUTE, 'common:ago.minutes 1'],
+    [59 * MINUTE, 'common:ago.minutes 59'],
+    [60 * MINUTE, 'common:ago.hours 1'],
+    [DAY - 1, 'common:ago.hours 23'],
+    [DAY, 'common:ago.days 1'],
+    [29 * DAY, 'common:ago.days 29'],
+    [30 * DAY, 'common:ago.months 1'],
+    [126 * DAY, 'common:ago.months 4'],
+    [364 * DAY, 'common:ago.months 12'],
+    [365 * DAY, 'common:ago.years 1']
+  ])('says how long ago %i ms was', (ago, text) => {
+    expect(said(ago)).toBe(text)
   })
 })

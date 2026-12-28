@@ -1,13 +1,19 @@
+import { toPlanTier, type PlanTier } from '../core'
 import type { AccountClient } from '../transport'
-import { setSubscriptionActive } from './store'
+import { markTokenApplied, setSubscriptionActive, setSubscriptionTier } from './store'
 
 const REFRESH_MS = 12 * 60 * 60 * 1000
 const STALE_AFTER_MS = 5 * 60 * 1000
 
+export interface AccountTokens {
+  proToken: string | null
+  accountToken: string | null
+}
+
 export interface TokenSyncOptions {
   client: AccountClient
   readCode(): Promise<string | null>
-  applyToken(token: string | null): Promise<void>
+  applyTokens(tokens: AccountTokens): Promise<void>
   readCachedToken?(): Promise<string | null>
   cacheToken?(token: string | null): Promise<void>
 }
@@ -19,40 +25,58 @@ export interface TokenSync {
   stop(): void
 }
 
-function proTokenExpiry(token: string): number | null {
+interface TokenFacts {
+  expiresAt: number | null
+  tier: PlanTier
+}
+
+const UNREADABLE: TokenFacts = { expiresAt: null, tier: 'pro' }
+
+function readTokenFacts(token: string): TokenFacts {
   try {
     const [body] = token.split('.')
-    if (!body) return null
+    if (!body) return UNREADABLE
 
     const json = atob(body.replace(/-/g, '+').replace(/_/g, '/'))
-    const expiry = (JSON.parse(json) as { e?: unknown }).e
+    const { e: expiry, t: tier } = JSON.parse(json) as { e?: unknown; t?: unknown }
 
-    return typeof expiry === 'number' ? expiry * 1000 : null
+    return {
+      expiresAt: typeof expiry === 'number' ? expiry * 1000 : null,
+      tier: toPlanTier(tier)
+    }
   } catch {
-    return null
+    return UNREADABLE
   }
 }
 
 export function createTokenSync({
   client,
   readCode,
-  applyToken,
+  applyTokens,
   readCachedToken,
   cacheToken
 }: TokenSyncOptions): TokenSync {
   let token: string | null = null
+  let lastToken: string | null = null
   let timer: ReturnType<typeof setInterval> | null = null
   let lastSyncAt = 0
   let running: Promise<boolean> | null = null
+  let queued: Promise<boolean> | null = null
   let generation = 0
 
   const report = (err: unknown) =>
     console.warn('[account] token sync failed:', err instanceof Error ? err.message : String(err))
 
+  async function apply(): Promise<void> {
+    if (lastToken) setSubscriptionTier(readTokenFacts(lastToken).tier)
+    await applyTokens({ proToken: token, accountToken: lastToken })
+    markTokenApplied()
+  }
+
   async function push(): Promise<void> {
-    setSubscriptionActive(token !== null)
-    await applyToken(token)
-    await cacheToken?.(token)
+    setSubscriptionActive(token !== null, lastToken !== null)
+    await apply()
+    await cacheToken?.(lastToken)
   }
 
   async function seed(): Promise<void> {
@@ -61,12 +85,13 @@ export function createTokenSync({
     const cached = await readCachedToken().catch(report)
     if (!cached || token) return
 
-    const expiresAt = proTokenExpiry(cached)
-    if (expiresAt === null || expiresAt <= Date.now()) return
-
-    token = cached
-    setSubscriptionActive(true)
-    await applyToken(token)
+    lastToken = cached
+    const { expiresAt } = readTokenFacts(cached)
+    if (expiresAt !== null && expiresAt > Date.now()) {
+      token = cached
+      setSubscriptionActive(true)
+    }
+    await apply()
   }
 
   async function run(): Promise<boolean> {
@@ -76,6 +101,7 @@ export function createTokenSync({
     if (!code) {
       if (attempt !== generation) return token !== null
       token = null
+      lastToken = null
       await push()
       return false
     }
@@ -92,18 +118,29 @@ export function createTokenSync({
     if (attempt !== generation) return token !== null
 
     token = fresh
+    lastToken = fresh ?? lastToken
     lastSyncAt = Date.now()
     await push()
 
     return token !== null
   }
 
-  function sync(): Promise<boolean> {
-    if (running) return running
+  function runNow(): Promise<boolean> {
     running = run().finally(() => {
       running = null
     })
     return running
+  }
+
+  function sync(): Promise<boolean> {
+    if (!running) return runNow()
+    queued ??= running
+      .catch(() => false)
+      .then(() => {
+        queued = null
+        return runNow()
+      })
+    return queued
   }
 
   async function syncIfStale(minAgeMs = STALE_AFTER_MS): Promise<boolean> {

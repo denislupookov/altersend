@@ -31,7 +31,8 @@
     "add": "Añadir",
     "showMore": "Mostrar más",
     "showLess": "Mostrar menos",
-    "learnMore": "Más información"
+    "learnMore": "Más información",
+    "delete": "Eliminar"
   },
   "labels": {
     "settings": "Ajustes",
@@ -87,6 +88,11 @@
       "feedback": "¿No te convence? Envía tus comentarios"
     },
     "releases": {
+      "v2_2_0": {
+        "title": "Tus archivos ya pueden seguir en línea al cerrar AlterSend",
+        "description": "Actívalo al compartir. Se pueden descargar durante un máximo de 7 días.",
+        "descriptionFree": "Actívalo al compartir. Se pueden descargar durante un máximo de 7 días. Está incluido en Pro."
+      },
       "v2_1_0": {
         "support": {
           "title": "Ayuda a mantener vivo AlterSend",
@@ -137,7 +143,9 @@
   },
   "confirm": {
     "leaveShareSession": "Al salir, finalizará su sesión activa para compartir. ¿Continuar?",
-    "leaveReceiveSession": "Al salir, finalizará su sesión de recepción activa. ¿Continuar?"
+    "leaveReceiveSession": "Al salir, finalizará su sesión de recepción activa. ¿Continuar?",
+    "leaveUploadTitle": "¿Finalizar la sesión?",
+    "leaveUpload": "Tus archivos se siguen subiendo en «Compartidos». Tu código y tu enlace vuelven a funcionar cuando termine."
   },
   "units": {
     "chars_one": "{{count}} carácter",
@@ -150,6 +158,18 @@
     "durationMinutesSeconds": "{{minutes}} min {{seconds}} s",
     "durationHours": "{{hours}} h",
     "durationHoursMinutes": "{{hours}} h {{minutes}} min"
+  },
+  "ago": {
+    "now": "ahora mismo",
+    "minutes": "hace {{count}} min",
+    "hours_one": "hace {{count}} hora",
+    "hours_other": "hace {{count}} horas",
+    "days_one": "hace {{count}} día",
+    "days_other": "hace {{count}} días",
+    "months_one": "hace {{count}} mes",
+    "months_other": "hace {{count}} meses",
+    "years_one": "hace {{count}} año",
+    "years_other": "hace {{count}} años"
   },
   "backgroundTransfer": {
     "channelName": "Transferencias de archivos",
@@ -164,7 +184,9 @@
     "devicesReceived_other": "{{count}} dispositivos recibieron · esperando",
     "sentTo": "Archivos enviados a {{device}}",
     "someDevice": "un dispositivo",
-    "received": "Archivos recibidos"
+    "received": "Archivos recibidos",
+    "keepingOnline": "Poniendo tus archivos en línea",
+    "finishLink": "Abre AlterSend para terminar de subir"
   },
   "pushInvite": {
     "channel": "Archivos entrantes",

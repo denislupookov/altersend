@@ -25,6 +25,8 @@ export type TransferStatus =
   | 'peer-pro'
   | 'peer-unauthenticated'
   | 'peer-authenticated'
+  | 'seed-progress'
+  | 'seed-waiting'
 
 export type TransferRole = 'sender' | 'receiver'
 
@@ -37,6 +39,7 @@ export const TRANSFER_ERROR_CODES = {
   relayBusy: 'relay_busy',
   directBlocked: 'direct_blocked',
   relayOff: 'relay_off',
+  offline: 'offline',
   invalidTopic: 'invalid_topic',
   joinFailed: 'join_failed',
   transferFailed: 'transfer_failed',
@@ -76,6 +79,8 @@ export interface StatusEvent {
   connectReason?: ConnectReason | null
   client?: 'web'
   pro?: boolean
+  expiresAt?: number
+  topic?: string
 }
 
 export interface RoleEvent {

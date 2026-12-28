@@ -14,15 +14,19 @@ export function usePairingHost(isOpen: boolean): UsePairingHostResult {
   const [isWaiting, setIsWaiting] = useState(false)
 
   useEffect(() => {
-    if (isOpen) setIsPaired(false)
-  }, [isOpen])
-
-  useEffect(() => {
-    if (!isOpen || topic) return
+    if (!isOpen) return
+    let isCurrent = true
+    setIsPaired(false)
+    setTopic('')
     hostPairingSession()
-      .then(setTopic)
-      .catch(() => {})
-  }, [isOpen, topic])
+      .then((code) => {
+        if (isCurrent) setTopic(code)
+      })
+      .catch(() => setTopic(''))
+    return () => {
+      isCurrent = false
+    }
+  }, [isOpen])
 
   usePairingVotes({
     topic,

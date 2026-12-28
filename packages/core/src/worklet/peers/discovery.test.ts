@@ -1,7 +1,8 @@
+import { EventEmitter } from 'node:events'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import b4a from 'b4a'
 import crypto from 'hypercore-crypto'
-import type { PeerInfo, PeerSocket } from 'hyperswarm'
+import type { PeerSocket } from 'hyperswarm'
 import {
   DiscoveryCoordinator,
   INVITE_WAIT_MS,
@@ -65,16 +66,15 @@ function setup(peers: RememberedPeer[] = [], overrides: Partial<DiscoveryDeps> =
   const destroy = vi.fn(async () => {})
   const touch = vi.fn(async () => null)
   let firewall: ((pk: Uint8Array) => boolean) | null = null
-  let onConnection: ((socket: PeerSocket, info: PeerInfo) => void) | null = null
+  const refresh = vi.fn(async () => true)
+  const listeners = new EventEmitter()
 
   const swarm: DiscoverySwarm = {
-    on: (_event, listener) => {
-      onConnection = listener
-      return swarm
-    },
+    on: (event: string, listener: (...args: never[]) => void) =>
+      listeners.on(event, listener as (...args: unknown[]) => void),
     join: (discoveryKey) => {
       joins.push(discoveryKey)
-      return undefined
+      return { refresh }
     },
     destroy
   }
@@ -97,11 +97,22 @@ function setup(peers: RememberedPeer[] = [], overrides: Partial<DiscoveryDeps> =
   const coordinator = new DiscoveryCoordinator(deps)
   const connect = (pubkeyHex: string): PeerSocket => {
     const socket = { destroy: vi.fn(), on: vi.fn() } as unknown as PeerSocket
-    onConnection?.(socket, { publicKey: b4a.from(pubkeyHex, 'hex') })
+    listeners.emit('connection', socket, { publicKey: b4a.from(pubkeyHex, 'hex') })
     return socket
   }
 
-  return { coordinator, deps, emits, joins, destroy, touch, connect, getFirewall: () => firewall }
+  return {
+    coordinator,
+    deps,
+    emits,
+    joins,
+    refresh,
+    listeners,
+    destroy,
+    touch,
+    connect,
+    getFirewall: () => firewall
+  }
 }
 
 describe('DiscoveryCoordinator', () => {
@@ -174,6 +185,42 @@ describe('DiscoveryCoordinator', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('keeps looking for the peer while an invite waits and stops once it connects', async () => {
+    vi.useFakeTimers()
+    try {
+      const peer = makePeer()
+      const { coordinator, connect, refresh } = setup([peer])
+      const pending = coordinator.invite(peer.remoteDevicePubkey, 'topic')
+      await vi.advanceTimersByTimeAsync(6000)
+      expect(refresh).toHaveBeenCalledTimes(3)
+
+      connect(peer.remoteDevicePubkey)
+      expect(await pending).toEqual({ delivered: true })
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(refresh).toHaveBeenCalledTimes(3)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not look for a peer that is already connected', async () => {
+    const peer = makePeer()
+    const { coordinator, connect, refresh } = setup([peer])
+    await coordinator.start()
+    connect(peer.remoteDevicePubkey)
+
+    expect(await coordinator.invite(peer.remoteDevicePubkey, 'topic')).toEqual({ delivered: true })
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('lets a device back in after it was turned away before pairing', async () => {
+    const { coordinator, listeners } = setup([])
+    await coordinator.start()
+    const info = { publicKey: crypto.randomBytes(32), ban: vi.fn() }
+    listeners.emit('ban', info)
+    expect(info.ban).toHaveBeenCalledWith(false)
   })
 
   it('pushes the invite when the peer is still offline after the grace period', async () => {

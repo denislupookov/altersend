@@ -40,6 +40,11 @@
       "description": "请确保对方设备上已打开 AlterSend。最多可能需要一分钟。",
       "label": "正在查找"
     },
+    "searchingFiles": {
+      "title": "正在查找文件",
+      "description": "通常只需几秒钟。",
+      "label": "正在查找"
+    },
     "reaching": {
       "title": "已找到发送方",
       "description": "正在与对方设备建立安全连接…",
@@ -73,7 +78,7 @@
   },
   "form": {
     "codeLabel": "连接代码",
-    "codePlaceholder": "粘贴代码...",
+    "codePlaceholder": "粘贴代码或链接…",
     "orPasteCode": "或粘贴连接代码"
   },
   "actions": {
@@ -187,6 +192,11 @@
       "label": "中继繁忙",
       "title": "无法连接",
       "description": "直连未成功，且中继繁忙。请在任一设备上换一个网络。"
+    },
+    "offline": {
+      "label": "离线",
+      "title": "您已离线",
+      "description": "请检查网络连接，然后重试。"
     }
   },
   "relayLimit": {
@@ -199,5 +209,11 @@
     "directVpn": "或在两台设备上关闭 VPN",
     "directFree": "直接传输免费且不限大小。",
     "directOwnRelay": "你也可以在中继设置中使用自己的中继，或关闭中继。"
+  },
+  "link": {
+    "expiredLabel": "已过期",
+    "expiredTitle": "这些文件已不可用",
+    "goneTitle": "这些文件已不在线",
+    "askAgain": "请让发送者重新发送文件。"
   }
 }

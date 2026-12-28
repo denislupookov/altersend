@@ -3,11 +3,20 @@ import * as Crypto from 'expo-crypto'
 import Purchases, {
   PURCHASES_ERROR_CODE,
   type CustomerInfo,
+  type PurchasesOffering,
   type PurchasesPackage
 } from 'react-native-purchases'
-import type { BillingPlan, PlanOffer, PurchaseAdapter, PurchaseOutcome } from '@altersend/domain'
+import type {
+  BillingPlan,
+  PlanChoice,
+  PlanOffer,
+  PlanTier,
+  PurchaseAdapter,
+  PurchaseOutcome
+} from '@altersend/domain'
 
-const PRO_ENTITLEMENT = 'pro'
+const PLANS: BillingPlan[] = ['monthly', 'yearly']
+const TIERS: PlanTier[] = ['pro', 'max']
 
 const apiKey =
   Platform.OS === 'ios'
@@ -51,20 +60,35 @@ function isUserCancelled(err: unknown): boolean {
   return errorCode(err) === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR
 }
 
-function isPro(customerInfo: { entitlements: { active: Record<string, unknown> } }): boolean {
-  return Boolean(customerInfo.entitlements.active[PRO_ENTITLEMENT])
+function owns(customerInfo: CustomerInfo, tier: PlanTier): boolean {
+  return Boolean(customerInfo.entitlements.active[tier])
 }
 
-async function packageForPlan(plan: BillingPlan): Promise<PurchasesPackage> {
-  const offerings = await Purchases.getOfferings()
-  const offering = offerings.current
-  const selected = plan === 'yearly' ? offering?.annual : offering?.monthly
+function findPackage(offering: PurchasesOffering, { tier, plan }: PlanChoice) {
+  if (tier === 'pro') return plan === 'yearly' ? offering.annual : offering.monthly
+  return offering.availablePackages.find(({ identifier }) => identifier === `${tier}_${plan}`)
+}
+
+async function packageFor(choice: PlanChoice): Promise<PurchasesPackage> {
+  const offering = (await Purchases.getOfferings()).current
+  const selected = offering && findPackage(offering, choice)
 
   if (!selected) {
-    throw new Error(`[purchases] no ${plan} package in the current RevenueCat offering`)
+    const { tier, plan } = choice
+    throw new Error(`[purchases] no ${tier} ${plan} package in the current RevenueCat offering`)
   }
 
   return selected
+}
+
+async function replacedProduct(current?: PlanTier) {
+  if (Platform.OS !== 'android' || !current) return null
+
+  const { entitlements } = await Purchases.getCustomerInfo()
+  const oldProductIdentifier = entitlements.active[current]?.productIdentifier
+  if (!oldProductIdentifier) throw new Error(`[purchases] no active ${current} product to replace`)
+
+  return { oldProductIdentifier }
 }
 
 export const purchaseAdapter: PurchaseAdapter = {
@@ -86,14 +110,11 @@ export const purchaseAdapter: PurchaseAdapter = {
     const offering = (await Purchases.getOfferings()).current
     if (!offering) return []
 
-    const found: PlanOffer[] = []
-    if (offering.monthly) {
-      found.push({ plan: 'monthly', price: offering.monthly.product.priceString })
-    }
-    if (offering.annual) {
-      found.push({ plan: 'yearly', price: offering.annual.product.priceString })
-    }
-    return found
+    const choices = TIERS.flatMap((tier) => PLANS.map((plan) => ({ tier, plan })))
+    return choices.flatMap((choice): PlanOffer[] => {
+      const found = findPackage(offering, choice)
+      return found ? [{ ...choice, price: found.product.priceString }] : []
+    })
   },
 
   async managementUrl() {
@@ -109,14 +130,15 @@ export const purchaseAdapter: PurchaseAdapter = {
     await Purchases.logIn(hash)
   },
 
-  async buy(plan): Promise<PurchaseOutcome> {
+  async buy(choice, current): Promise<PurchaseOutcome> {
     if (!ensureConfigured()) return 'cancelled'
 
-    const selected = await packageForPlan(plan)
+    const selected = await packageFor(choice)
+    const replaced = await replacedProduct(current)
 
     try {
-      const { customerInfo } = await Purchases.purchasePackage(selected)
-      return isPro(customerInfo) ? 'bought' : 'pending'
+      const { customerInfo } = await Purchases.purchasePackage(selected, null, replaced)
+      return owns(customerInfo, choice.tier) ? 'bought' : 'pending'
     } catch (err) {
       if (isUserCancelled(err)) return 'cancelled'
 
@@ -131,6 +153,6 @@ export const purchaseAdapter: PurchaseAdapter = {
   async restore() {
     if (!ensureConfigured()) return false
 
-    return isPro(await Purchases.restorePurchases())
+    return owns(await Purchases.restorePurchases(), 'pro')
   }
 }

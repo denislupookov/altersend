@@ -1,4 +1,4 @@
-import { canJoinFromDeepLink, extractJoinCode, joinSession } from '@altersend/domain'
+import { canJoinFromDeepLink, joinSession, parseJoinLink } from '@altersend/domain'
 import { bridgeApi, hasBridge } from '../api/bridgeApi'
 
 let started = false
@@ -11,13 +11,13 @@ export function startDeepLinkHandler(): () => void {
 
   unsubscribe = bridgeApi.onDeepLink((url: string) => {
     if (!url.startsWith('altersend://')) return
-    const code = extractJoinCode(url)
-    if (!code) return
-    if (!canJoinFromDeepLink(code)) {
+    const link = parseJoinLink(url)
+    if (!link) return
+    if (!canJoinFromDeepLink(link.topic)) {
       console.warn('deepLinkHandler: ignoring incoming URL — session already active')
       return
     }
-    void joinSession(code).catch((err) => {
+    joinSession(link.topic, link.expiresAt).catch((err) => {
       console.warn('deepLinkHandler: joinSession failed', err)
     })
   })

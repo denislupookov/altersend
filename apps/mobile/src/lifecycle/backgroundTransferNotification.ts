@@ -58,6 +58,7 @@ export function buildReceivedNotification(
 
 function getTitle(activity: TransferActivity): string {
   if (activity.phase === 'preparing') return translate('common:backgroundTransfer.preparing')
+  if (activity.phase === 'uploading') return translate('common:backgroundTransfer.keepingOnline')
   if (activity.role === 'sender') return translate('common:backgroundTransfer.sending')
   return translate('common:backgroundTransfer.receiving')
 }

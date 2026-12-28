@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 
 class TransferNotification(private val context: Context) {
@@ -49,7 +50,13 @@ class TransferNotification(private val context: Context) {
     return builder.build()
   }
 
-  fun buildCompleted(title: String, text: String): Notification {
+  fun buildCompleted(title: String, text: String): Notification =
+    buildStatus(title, text, launchIntent())
+
+  fun buildLink(title: String, text: String, url: String): Notification =
+    buildStatus(title, text, openIntent(url))
+
+  private fun buildStatus(title: String, text: String, onTap: PendingIntent?): Notification {
     val builder = Notification.Builder(context, CHANNEL_ID)
       .setContentTitle(title)
       .setSmallIcon(R.drawable.ic_transfer_notification)
@@ -58,9 +65,21 @@ class TransferNotification(private val context: Context) {
       .setOnlyAlertOnce(true)
 
     if (text.isNotEmpty()) builder.setContentText(text)
-    launchIntent()?.let { builder.setContentIntent(it) }
+    onTap?.let { builder.setContentIntent(it) }
 
     return builder.build()
+  }
+
+  private fun openIntent(url: String): PendingIntent {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+      .setPackage(context.packageName)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    return PendingIntent.getActivity(
+      context,
+      url.hashCode(),
+      intent,
+      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
   }
 
   private fun launchIntent(): PendingIntent? {

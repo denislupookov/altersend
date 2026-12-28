@@ -4,6 +4,7 @@ import {
   DisconnectedScreen,
   DownloadScreen,
   EnterCodeScreen,
+  LinkEndedScreen,
   TooLargeScreen
 } from './screens'
 import { useReceiveViewModel } from './useReceiveViewModel'
@@ -15,11 +16,22 @@ export default function App() {
     if (vm.phase === 'connecting') return <ConnectingScreen onCancel={vm.cancel} />
 
     if (vm.phase === 'disconnected') {
-      return <DisconnectedScreen files={vm.files} onReconnect={vm.start} onReset={vm.reset} />
+      return (
+        <DisconnectedScreen
+          files={vm.files}
+          hasOnlineCopy={vm.hasOnlineCopy}
+          onReconnect={vm.start}
+          onReset={vm.reset}
+        />
+      )
     }
 
-    if (vm.tooLarge) {
-      return <TooLargeScreen code={vm.code} onReset={vm.reset} />
+    if (vm.linkEnd) {
+      return <LinkEndedScreen end={vm.linkEnd} onReset={vm.reset} />
+    }
+
+    if (vm.tooLarge && vm.link) {
+      return <TooLargeScreen link={vm.link} onReset={vm.reset} />
     }
 
     if (!vm.isAwaitingCode) {
@@ -27,6 +39,7 @@ export default function App() {
         <DownloadScreen
           files={vm.files}
           texts={vm.texts}
+          isOnlineLink={vm.isOnlineLink}
           error={vm.error || undefined}
           inApp={vm.inApp}
           forceZip={vm.forceZip}

@@ -31,7 +31,8 @@
     "add": "Aggiungi",
     "showMore": "Mostra altro",
     "showLess": "Mostra meno",
-    "learnMore": "Scopri di più"
+    "learnMore": "Scopri di più",
+    "delete": "Elimina"
   },
   "labels": {
     "settings": "Impostazioni",
@@ -87,6 +88,11 @@
       "feedback": "Non sei soddisfatto? Invia un feedback"
     },
     "releases": {
+      "v2_2_0": {
+        "title": "Ora i tuoi file possono restare online dopo aver chiuso AlterSend",
+        "description": "Attivalo quando condividi. Si possono scaricare per un massimo di 7 giorni.",
+        "descriptionFree": "Attivalo quando condividi. Si possono scaricare per un massimo di 7 giorni. È incluso in Pro."
+      },
       "v2_1_0": {
         "support": {
           "title": "Aiuta AlterSend a restare in vita",
@@ -137,7 +143,9 @@
   },
   "confirm": {
     "leaveShareSession": "L'abbandono terminerà la sessione di condivisione attiva. Continuare?",
-    "leaveReceiveSession": "L'abbandono terminerà la sessione di ricezione attiva. Continuare?"
+    "leaveReceiveSession": "L'abbandono terminerà la sessione di ricezione attiva. Continuare?",
+    "leaveUploadTitle": "Terminare la sessione?",
+    "leaveUpload": "Il caricamento dei file continua in «Condivisi». Alla fine codice e link torneranno a funzionare."
   },
   "units": {
     "chars_one": "{{count}} carattere",
@@ -150,6 +158,18 @@
     "durationMinutesSeconds": "{{minutes}} min {{seconds}} s",
     "durationHours": "{{hours}} h",
     "durationHoursMinutes": "{{hours}} h {{minutes}} min"
+  },
+  "ago": {
+    "now": "proprio ora",
+    "minutes": "{{count}} min fa",
+    "hours_one": "{{count}} ora fa",
+    "hours_other": "{{count}} ore fa",
+    "days_one": "{{count}} giorno fa",
+    "days_other": "{{count}} giorni fa",
+    "months_one": "{{count}} mese fa",
+    "months_other": "{{count}} mesi fa",
+    "years_one": "{{count}} anno fa",
+    "years_other": "{{count}} anni fa"
   },
   "backgroundTransfer": {
     "channelName": "Trasferimenti di file",
@@ -164,7 +184,9 @@
     "devicesReceived_other": "{{count}} dispositivi hanno ricevuto · in attesa",
     "sentTo": "File inviati a {{device}}",
     "someDevice": "un dispositivo",
-    "received": "File ricevuti"
+    "received": "File ricevuti",
+    "keepingOnline": "I tuoi file stanno andando online",
+    "finishLink": "Apri AlterSend per completare il caricamento"
   },
   "pushInvite": {
     "channel": "File in arrivo",

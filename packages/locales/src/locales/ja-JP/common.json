@@ -31,7 +31,8 @@
     "add": "追加",
     "showMore": "もっと見る",
     "showLess": "折りたたむ",
-    "learnMore": "詳細を見る"
+    "learnMore": "詳細を見る",
+    "delete": "削除"
   },
   "labels": {
     "settings": "設定",
@@ -87,6 +88,11 @@
       "feedback": "ご不満がありますか？フィードバックを送信"
     },
     "releases": {
+      "v2_2_0": {
+        "title": "AlterSend を閉じても、ファイルをオンラインのままにできます",
+        "description": "共有するときにオンにしてください。最長 7 日間ダウンロードできます。",
+        "descriptionFree": "共有するときにオンにしてください。最長 7 日間ダウンロードできます。Pro に含まれています。"
+      },
       "v2_1_0": {
         "support": {
           "title": "AlterSend の存続にご協力を",
@@ -137,7 +143,9 @@
   },
   "confirm": {
     "leaveShareSession": "退出すると、アクティブな共有セッションが終了します。続く？",
-    "leaveReceiveSession": "終了すると、アクティブな受信セッションが終了します。続く？"
+    "leaveReceiveSession": "終了すると、アクティブな受信セッションが終了します。続く？",
+    "leaveUploadTitle": "セッションを終了しますか？",
+    "leaveUpload": "ファイルのアップロードは「共有」で続きます。終わるとコードとリンクがまた使えます。"
   },
   "units": {
     "chars_one": "{{count}} 文字",
@@ -150,6 +158,18 @@
     "durationMinutesSeconds": "{{minutes}}分{{seconds}}秒",
     "durationHours": "{{hours}}時間",
     "durationHoursMinutes": "{{hours}}時間{{minutes}}分"
+  },
+  "ago": {
+    "now": "たった今",
+    "minutes": "{{count}} 分前",
+    "hours_one": "{{count}} 時間前",
+    "hours_other": "{{count}} 時間前",
+    "days_one": "{{count}} 日前",
+    "days_other": "{{count}} 日前",
+    "months_one": "{{count}} か月前",
+    "months_other": "{{count}} か月前",
+    "years_one": "{{count}} 年前",
+    "years_other": "{{count}} 年前"
   },
   "backgroundTransfer": {
     "channelName": "ファイル転送",
@@ -164,7 +184,9 @@
     "devicesReceived_other": "{{count}}台が受信済み · 待機中",
     "sentTo": "{{device}}にファイルを送信しました",
     "someDevice": "デバイス",
-    "received": "ファイルを受信しました"
+    "received": "ファイルを受信しました",
+    "keepingOnline": "ファイルをオンラインにしています",
+    "finishLink": "AlterSend を開いてアップロードを完了してください"
   },
   "pushInvite": {
     "channel": "受信ファイル",

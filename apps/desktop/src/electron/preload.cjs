@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('bridge', {
   saveAccountCode: (contents, defaultName) =>
     ipcRenderer.invoke('account:saveCode', contents, defaultName),
   chooseDownloadFolder: () => ipcRenderer.invoke('app:chooseDownloadFolder'),
+  revealWindow: () => ipcRenderer.invoke('app:revealWindow'),
   appRestart: () => ipcRenderer.invoke('app:restart'),
   showInFolder: (filePath) => ipcRenderer.invoke('app:showInFolder', filePath),
   openFile: (filePath) => ipcRenderer.invoke('app:openFile', filePath),

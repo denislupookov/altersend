@@ -4,7 +4,7 @@ import { ThemeType, useTheme } from '@altersend/components'
 import { useTranslation } from '@altersend/locales'
 
 export default function TabLayout() {
-  const { t } = useTranslation(['common'])
+  const { t } = useTranslation(['common', 'send'])
   const { theme, themeType } = useTheme()
   const c = theme.colors
   return (
@@ -37,6 +37,14 @@ export default function TabLayout() {
           src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name='download' />}
         />
         <NativeTabs.Trigger.Label>{t('common:labels.receive')}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name='links/index'>
+        <NativeTabs.Trigger.Icon
+          sf='cloud.fill'
+          src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name='cloud' />}
+        />
+        <NativeTabs.Trigger.Label>{t('send:links.title')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   )

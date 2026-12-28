@@ -69,8 +69,11 @@ export const joinPairingSession = async (topic: string): Promise<JoinReply> => {
   }
 }
 
-export const joinSession = async (topic: string): Promise<JoinReply> => {
-  dispatchToTransferStore({ type: 'join_requested', topic })
+export const joinSession = async (
+  topic: string,
+  linkExpiresAt: number | null = null
+): Promise<JoinReply> => {
+  dispatchToTransferStore({ type: 'join_requested', topic, linkExpiresAt })
   try {
     return await getTransferApi().worker.join(topic)
   } catch (error) {
@@ -85,18 +88,18 @@ export const joinSession = async (topic: string): Promise<JoinReply> => {
 }
 
 export const retryJoin = async (): Promise<void> => {
-  const topic = transferStore.getState().retryTopic
-  if (!topic) return
-  await joinSession(topic).catch((error: unknown) => {
+  const { retryTopic, linkExpiresAt } = transferStore.getState()
+  if (!retryTopic) return
+  await joinSession(retryTopic, linkExpiresAt).catch((error: unknown) => {
     console.warn('retryJoin: join failed', error)
   })
 }
 
 export const reconnectSession = async (): Promise<void> => {
-  const topic = transferStore.getState().retryTopic
-  if (!topic) return
+  const { retryTopic, linkExpiresAt } = transferStore.getState()
+  if (!retryTopic) return
   await clearSession()
-  await joinSession(topic).catch((error: unknown) => {
+  await joinSession(retryTopic, linkExpiresAt).catch((error: unknown) => {
     console.warn('reconnectSession: join failed', error)
   })
 }

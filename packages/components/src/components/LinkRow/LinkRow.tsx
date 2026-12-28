@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { html } from 'react-strict-dom'
 import { CheckIcon, ChevronRightIcon, CloseIcon } from '../../icons'
+import { onPressKey } from '../../hooks/pressKey'
 import { usePressState } from '../../hooks/usePressState'
 import { fileTypeColors, useTheme } from '../../theme'
 import { FileKindIcon, getFileKind } from './fileKinds'
@@ -219,6 +220,7 @@ export function LinkRow({
         {...(interactive ? pressHandlers : {})}
         aria-disabled={disabled || undefined}
         onClick={disabled ? undefined : onPress}
+        onKeyDown={onPressKey(disabled ? undefined : onPress)}
         role={onPress && !disabled ? 'button' : undefined}
         style={[
           styles.row,
@@ -241,6 +243,7 @@ export function LinkRow({
             style={[
               styles.iconBox,
               compact && styles.iconBoxCompact,
+              standalone && styles.iconBoxStandalone,
               iconBoxBackground ? styles.iconBoxCustom(iconBoxBackground) : null
             ]}
           >

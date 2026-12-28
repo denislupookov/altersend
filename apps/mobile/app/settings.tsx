@@ -2,7 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { LOCALE_OPTIONS, useTranslation, type LocalePreference } from '@altersend/locales'
-import { loadPeers, useSubscriptionStore, useTransferStore } from '@altersend/domain'
+import {
+  loadPeers,
+  PLAN_NAME,
+  useAccountRefresh,
+  useSubscriptionStore,
+  useTransferStore
+} from '@altersend/domain'
 import {
   AppearancePicker,
   MenuGroup,
@@ -28,7 +34,7 @@ import {
 } from '@/src/lifecycle/localePreferenceStorage'
 
 export default function SettingsScreen() {
-  const { t } = useTranslation(['settings', 'common'])
+  const { t } = useTranslation(['settings', 'common', 'send'])
   const { theme, themePreference, setThemePreference } = useTheme()
   const c = theme.colors
   const router = useRouter()
@@ -36,7 +42,9 @@ export default function SettingsScreen() {
     getLocalePreferenceSnapshot
   )
   const peers = useTransferStore((s) => s.peers)
-  const isPro = useSubscriptionStore((s) => s.active)
+  const { active: isPro, hasEnded, tier } = useSubscriptionStore()
+
+  useAccountRefresh()
 
   useEffect(() => {
     void loadPeers()
@@ -73,11 +81,12 @@ export default function SettingsScreen() {
   return (
     <Layout hasNativeHeader>
       <View style={styles.container}>
-        {isPro ? (
+        {isPro || hasEnded ? (
           <MenuGroup>
             <MenuItem
               isLast
               label={t('settings:account.title')}
+              value={hasEnded ? t('settings:account.ended', { plan: PLAN_NAME[tier] }) : undefined}
               icon={<UserIcon size={19} color={c.colorTextSecondary} />}
               onPress={() => router.push('/subscription')}
             />

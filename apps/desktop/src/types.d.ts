@@ -91,6 +91,7 @@ declare global {
     getAccountToken: () => Promise<string | null>
     setAccountToken: (token: string | null) => Promise<void>
     saveAccountCode: (contents: string, defaultName: string) => Promise<string | null>
+    revealWindow: () => Promise<void>
     appRestart: () => Promise<unknown>
     onDeepLink: (cb: (url: string) => void) => () => void
     onExternalFiles: (cb: (files: PickedFile[]) => void) => () => void

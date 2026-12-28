@@ -1,5 +1,5 @@
 import nodePath from '#path'
-import type { DriveChannel } from '../engine/types'
+import type { ChunkWriter, DriveChannel } from '../engine/types'
 import type { Bitmap } from '../engine/bitmap'
 import type { AbortLike } from '../engine/types'
 import { SenderSession } from '../engine/sender'
@@ -32,7 +32,7 @@ export async function sendFile(
   path: string,
   channel: DriveChannel,
   opts: SendFileOptions = {}
-): Promise<string> {
+): Promise<void> {
   const reader = new DiskReader(path)
   const sender = new SenderSession(reader, channel, {
     transferId: opts.transferId ?? String(Math.random()),
@@ -59,6 +59,7 @@ export interface ReceiveFileOptions {
   overwrite?: boolean
   onProgress?: (receivedBytes: number, totalBytes: number) => void
   onChunkWritten?: (bitmap: Bitmap) => void
+  wrapWriter?: (writer: ChunkWriter) => ChunkWriter
 }
 
 export function receiveFile(
@@ -66,7 +67,8 @@ export function receiveFile(
   channel: DriveChannel,
   opts: ReceiveFileOptions = {}
 ): Promise<string> {
-  const writer = new DiskWriter(targetPath, { overwrite: opts.overwrite })
+  const disk = new DiskWriter(targetPath, { overwrite: opts.overwrite })
+  const writer = opts.wrapWriter?.(disk) ?? disk
   const receiver = new ReceiverSession(writer, channel, {
     transferId: opts.transferId,
     expectedSize: opts.expectedSize,
@@ -87,7 +89,7 @@ export class Drive {
     this.receiveDir = receiveDir
   }
 
-  send(filePath: string, channel: DriveChannel, opts: SendFileOptions = {}): Promise<string> {
+  send(filePath: string, channel: DriveChannel, opts: SendFileOptions = {}): Promise<void> {
     return sendFile(filePath, channel, opts)
   }
 

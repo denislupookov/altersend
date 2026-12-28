@@ -1,4 +1,11 @@
-import type { BillingPlan, PaymentProvider } from '../core'
+import {
+  toPlanTier,
+  type BillingPlan,
+  type PaymentProvider,
+  type PlanChoice,
+  type PlanTier,
+  type SubscriptionBilling
+} from '../core'
 import {
   AccountApiError,
   NETWORK_ERROR_STATUS,
@@ -19,17 +26,12 @@ export interface AccountStatus {
   active: boolean
   validUntil?: string
   provider?: PaymentProvider | null
+  tier?: PlanTier
 }
 
 interface AccountToken {
   token: string
   expiresAt: number
-}
-
-interface SubscriptionState {
-  provider: PaymentProvider | null
-  cancelling: boolean
-  endsAt: string | null
 }
 
 interface AccountDeletion {
@@ -39,6 +41,7 @@ interface AccountDeletion {
 }
 
 interface PlanPriceResponse {
+  tier?: string
   plan: BillingPlan
   formatted: string
 }
@@ -48,9 +51,10 @@ export interface AccountClient {
   create(): Promise<NewAccount>
   status(code: string): Promise<AccountStatus>
   syncStore(code: string): Promise<AccountStatus>
-  checkout(code: string, plan: BillingPlan): Promise<string>
+  checkout(code: string, choice: PlanChoice): Promise<string>
+  upgrade(code: string, choice: PlanChoice): Promise<string | null>
   portal(code: string): Promise<string>
-  subscription(code: string): Promise<SubscriptionState>
+  subscription(code: string): Promise<SubscriptionBilling>
   cancel(code: string): Promise<void>
   remove(code: string): Promise<AccountDeletion>
   token(code: string): Promise<AccountToken | null>
@@ -112,7 +116,8 @@ export function createAccountClient(baseUrl: string): AccountClient {
 
     async status(code) {
       try {
-        return await post<AccountStatus>('/api/pro/status', { code })
+        const status = await post<AccountStatus>('/api/pro/status', { code })
+        return { ...status, tier: toPlanTier(status.tier) }
       } catch (err) {
         if (err instanceof AccountApiError && err.status === 404) {
           return { exists: false, active: false }
@@ -126,19 +131,31 @@ export function createAccountClient(baseUrl: string): AccountClient {
         active: boolean
         validUntil?: string
         provider?: PaymentProvider | null
+        tier?: string
       }>('/api/revenuecat/sync', { code })
 
       return {
         exists: true,
         active: result.active,
         validUntil: result.validUntil,
-        provider: result.provider
+        provider: result.provider,
+        tier: toPlanTier(result.tier)
       }
     },
 
-    async checkout(code, plan) {
-      const { url } = await post<{ url: string }>('/api/pro/checkout', { code, plan })
+    async checkout(code, { tier, plan }) {
+      const { url } = await post<{ url: string }>('/api/pro/checkout', { code, tier, plan })
       return url
+    },
+
+    async upgrade(code, { tier, plan }) {
+      try {
+        const { url } = await post<{ url: string }>('/api/pro/upgrade', { code, tier, plan })
+        return url
+      } catch (err) {
+        if (err instanceof AccountApiError && err.status === 409) return null
+        throw err
+      }
     },
 
     async portal(code) {
@@ -146,7 +163,7 @@ export function createAccountClient(baseUrl: string): AccountClient {
       return url
     },
 
-    subscription: (code) => post<SubscriptionState>('/api/pro/subscription', { code }),
+    subscription: (code) => post<SubscriptionBilling>('/api/pro/subscription', { code }),
 
     async cancel(code) {
       await post<{ cancelled: boolean }>('/api/pro/cancel', { code })

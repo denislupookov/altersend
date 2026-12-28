@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import QrScanner from 'qr-scanner'
 import { Button } from '@altersend/components'
 import {
-  extractJoinCode,
   getDisplayError,
   getTransferErrorCode,
   joinSession,
+  parseJoinLink,
   TRANSFER_ERROR_CODES
 } from '@altersend/domain'
 import { useTranslation } from '@altersend/locales'
@@ -46,15 +46,15 @@ export function WebcamScanView({ onCancel }: WebcamScanViewProps) {
 
     const onResult = async (result: QrScanner.ScanResult) => {
       if (handledRef.current) return
-      const joinCode = extractJoinCode(result.data)
-      if (!joinCode) return
+      const link = parseJoinLink(result.data)
+      if (!link) return
 
       handledRef.current = true
       void scannerRef.current?.stop()
       setState('connecting')
 
       try {
-        await joinSession(joinCode)
+        await joinSession(link.topic, link.expiresAt)
       } catch (error) {
         if (signal.aborted) return
         handledRef.current = false
@@ -155,8 +155,8 @@ export function WebcamScanView({ onCancel }: WebcamScanViewProps) {
       return
     }
 
-    const joinCode = extractJoinCode(data)
-    if (!joinCode) {
+    const link = parseJoinLink(data)
+    if (!link) {
       setErrorMessage(t('receive:errors.imageUnsupportedQrHint'))
       return
     }
@@ -170,7 +170,7 @@ export function WebcamScanView({ onCancel }: WebcamScanViewProps) {
     setState('connecting')
 
     try {
-      await joinSession(joinCode)
+      await joinSession(link.topic, link.expiresAt)
     } catch (error) {
       handledRef.current = false
       setErrorMessage(

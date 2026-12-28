@@ -56,6 +56,7 @@ export class PairingCoordinator {
   }
 
   async host(): Promise<HostReply> {
+    this.endLastTry()
     const topic = this.swarm.generateKey()
     this.topic = topic
     this.isMine = false
@@ -66,6 +67,7 @@ export class PairingCoordinator {
     if (typeof topic !== 'string' || !isValidHexKey(topic)) {
       throw new BadRequestError('Invalid topic format', TRANSFER_ERROR_CODES.invalidTopic)
     }
+    this.endLastTry()
     this.topic = topic
     this.isMine = false
     await this.swarm.join(topic)
@@ -80,6 +82,13 @@ export class PairingCoordinator {
 
   vote(input: RememberVoteInput): Promise<RememberVoteReply> {
     return this.remember.vote(input)
+  }
+
+  private endLastTry(): void {
+    this.remember.reset()
+    this.swarm
+      .endSession()
+      .catch((err: unknown) => console.warn('PairingCoordinator: last try did not end', err))
   }
 
   private onPeerConnected(session: PeerSession): void {

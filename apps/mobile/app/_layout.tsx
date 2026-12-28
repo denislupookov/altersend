@@ -10,6 +10,7 @@ import {
   bindTransferApi,
   startBackgroundReconnectEffect,
   startDownloadRetryEffect,
+  startLinks,
   startPeerWatchdog,
   useSimulatedLoading,
   useSubscriptionStore,
@@ -48,6 +49,8 @@ import {
   getThemePreferenceSnapshot,
   setSavedThemePreference
 } from '../src/lifecycle/themePreferenceStorage'
+import { startLinkOnlineNotice } from '../src/lifecycle/linkOnlineNotice'
+import { linksStorage } from '../src/lifecycle/linksStorage'
 import { isRelayEnabled } from '../src/lifecycle/relayStorage'
 import { whatsNewStorage } from '../src/lifecycle/whatsNewStorage'
 import { isOnboardingCompleted } from '../src/onboarding/onboardingStorage'
@@ -66,6 +69,7 @@ initSentry()
 bindTransferApi(mobileApi, {
   onError: (context, error) => captureException(error, context)
 })
+startLinks(linksStorage)
 mobileApi.worker
   .setRelayConfig({ enabled: isRelayEnabled() })
   .catch((err) => captureException(err, 'setRelayConfig'))
@@ -78,6 +82,7 @@ startPeerWatchdog()
 startBackgroundReconnectEffect()
 startDownloadRetryEffect()
 startBackgroundTransferService()
+startLinkOnlineNotice()
 startDownloadRoutingEffect()
 startPushNotifications()
 startDeepLinkHandler()
@@ -134,7 +139,7 @@ function ThemedStack() {
   const titledScreenOptions = getTitledScreenOptions(theme, fontFamilyName)
   const progress = useSimulatedLoading()
   const statusBarStyle = themeType === ThemeType.Light ? 'dark' : 'light'
-  const isPro = useSubscriptionStore((state) => state.active)
+  const isMember = useSubscriptionStore((state) => state.active || state.hasEnded)
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(theme.colors.colorBackground).catch((error) =>
@@ -158,7 +163,7 @@ function ThemedStack() {
           options={{
             ...titledScreenOptions,
             title: t('settings:title'),
-            headerRight: isPro ? undefined : () => <UpgradeButton />
+            headerRight: isMember ? undefined : () => <UpgradeButton />
           }}
         />
         <Stack.Screen

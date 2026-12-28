@@ -22,7 +22,7 @@ export function SectionShell({
         <div className='relative flex shrink-0 items-center justify-between gap-3 px-6 pb-3 pt-5'>
           <div className='flex min-w-0 items-center gap-2'>
             {leading}
-            <h2 className='m-0 truncate text-[16px] font-semibold text-text-primary'>{title}</h2>
+            <h2 className='m-0 truncate text-[16px] font-title text-text-primary'>{title}</h2>
           </div>
           {action}
         </div>

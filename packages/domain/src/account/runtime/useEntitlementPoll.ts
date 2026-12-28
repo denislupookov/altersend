@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
+import type { PlanTier } from '../core'
 import type { AccountClient, AccountStatus } from '../transport'
 
 const FAST_MS = 3000
@@ -13,7 +14,7 @@ export interface EntitlementPollOptions {
 }
 
 export interface EntitlementPoll {
-  start(code: string): void
+  start(code: string, tier?: PlanTier): void
   stop(): void
 }
 
@@ -37,7 +38,7 @@ export function useEntitlementPoll({
   useEffect(() => stop, [stop])
 
   const start = useCallback(
-    (code: string) => {
+    (code: string, tier?: PlanTier) => {
       stop()
       const run = attempt.current
       const startedAt = Date.now()
@@ -59,7 +60,7 @@ export function useEntitlementPoll({
           .status(code)
           .then(async (status) => {
             if (run !== attempt.current) return
-            if (!status.active) {
+            if (!status.active || (tier && status.tier !== tier)) {
               schedule()
               return
             }

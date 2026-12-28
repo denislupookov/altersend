@@ -52,6 +52,15 @@ export class TransferSender {
     return this.sourcePaths.get(fileId) ?? null
   }
 
+  sharedFile(fileId: string): { path: string; isTemporary: boolean } | null {
+    const path = this.localPath(fileId)
+    return path ? { path, isTemporary: this.temporaryPaths.has(path) } : null
+  }
+
+  isSharing(path: string): boolean {
+    return [...this.sourcePaths.values()].includes(path)
+  }
+
   async scanFiles(
     requests: { path: string; name?: string; relativePath?: string; isTemporary?: boolean }[]
   ): Promise<ScanResult> {
@@ -99,10 +108,10 @@ export class TransferSender {
     })
   }
 
-  async reset(): Promise<void> {
+  async reset(isKept: (path: string) => boolean = () => false): Promise<void> {
     this.sourcePaths.clear()
 
-    const temporaries = Array.from(this.temporaryPaths)
+    const temporaries = Array.from(this.temporaryPaths).filter((path) => !isKept(path))
     this.temporaryPaths.clear()
     for (const path of temporaries) {
       await this.tryDeleteFile(path)

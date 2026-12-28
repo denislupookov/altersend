@@ -1,6 +1,6 @@
 import { Modal, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, useTheme } from '@altersend/components'
+import { Button, fontWeight, useTheme } from '@altersend/components'
 import { CheckIcon, CloseIcon, deviceIcon } from '@altersend/components/icons'
 import {
   acceptInvite,
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   },
   deviceName: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: fontWeight.fontWeightTitle,
     textAlign: 'center',
     marginTop: 8
   },

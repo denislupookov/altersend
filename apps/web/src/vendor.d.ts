@@ -13,11 +13,6 @@ declare module '@hyperswarm/dht-relay/ws' {
   }
 }
 
-declare module 'sodium-universal' {
-  const sodium: Record<string, unknown>
-  export default sodium
-}
-
 interface FileSystemSyncAccessHandle {
   read(buffer: ArrayBufferView, options?: { at?: number }): number
   write(buffer: ArrayBufferView, options?: { at?: number }): number

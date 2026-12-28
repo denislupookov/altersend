@@ -25,7 +25,7 @@ export function TransferCardFrame({
           {badge ? <div className='mb-4'>{badge}</div> : null}
           <div className='flex items-center justify-between gap-4'>
             <div className='max-w-[720px]'>
-              <h2 className='m-0 text-[23px] font-semibold leading-[1.2] tracking-[-0.02em] text-text-primary'>
+              <h2 className='m-0 text-[23px] font-title leading-[1.2] tracking-[-0.02em] text-text-primary'>
                 {title}
               </h2>
               {description ? (
@@ -37,7 +37,9 @@ export function TransferCardFrame({
         </div>
       ) : null}
 
-      <div className={`min-h-0 flex-1 overflow-hidden ${hasHeader ? 'mt-8' : ''}`}>{children}</div>
+      <div className={`-mx-6 min-h-0 flex-1 overflow-hidden px-6 ${hasHeader ? 'mt-8' : ''}`}>
+        {children}
+      </div>
 
       {footer ? <div className='mt-6 shrink-0'>{footer}</div> : null}
     </div>

@@ -20,6 +20,7 @@ import {
   bindTransferApi,
   startBackgroundReconnectEffect,
   startDownloadRetryEffect,
+  startLinks,
   startPeerWatchdog
 } from '@altersend/domain'
 import App from './App.js'
@@ -30,6 +31,7 @@ import { isCrashReportingEnabled } from './lifecycle/crashReportingStorage'
 import { getCustomRelay, getCustomRelayFallback, isRelayEnabled } from './lifecycle/relayStorage'
 import { startAccountSync } from './lifecycle/account'
 import { getSavedLocalePreference } from './lifecycle/localePreferenceStorage'
+import { linksStorage } from './lifecycle/linksStorage'
 import { getSavedThemePreference, setSavedThemePreference } from './lifecycle/themeStorage'
 import { getDesktopSystemLocales } from './lifecycle/systemLocale'
 import './strict.css'
@@ -112,6 +114,7 @@ if (hasBridge()) {
     })
     .catch((err) => captureException(err, 'setRelayConfig'))
   startAccountSync()
+  startLinks(linksStorage)
   startPeerWatchdog()
   startDownloadRetryEffect()
   startBackgroundReconnectEffect()

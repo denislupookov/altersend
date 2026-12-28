@@ -200,6 +200,14 @@ export function isValidControlMessage(x: unknown): x is PeerControlMessage {
       return true
     case 'pro-status':
       return typeof (x as { pro?: unknown }).pro === 'boolean'
+    case 'online-copy':
+      return isNonNegativeInteger((x as { expiresAt?: unknown }).expiresAt)
+    case 'seeded-share': {
+      const v = x as { manifestSize?: unknown; expiresAt?: unknown }
+      return isNonNegativeInteger(v.manifestSize) && isNonNegativeInteger(v.expiresAt)
+    }
+    case 'seeded-fetch':
+      return isBoundedString((x as { blobId?: unknown }).blobId, MAX_ID_LEN)
     default:
       return false
   }

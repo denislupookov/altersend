@@ -60,14 +60,23 @@ export function formatTransferRate(
   return `${speed} · ${t('common:transfer.timeLeft', { duration: formatDuration(rate.etaSeconds, t) })}`
 }
 
-export function formatRelativeTime(timestamp: number, now: number = Date.now()): string {
-  const diff = Math.max(0, now - timestamp)
-  const minutes = Math.floor(diff / 60_000)
+const DAYS_IN_MONTH = 30
+const DAYS_IN_YEAR = 365
+
+export function formatRelativeTime(
+  timestamp: number,
+  t: Translate,
+  now: number = Date.now()
+): string {
+  const minutes = Math.floor(Math.max(0, now - timestamp) / 60_000)
   const hours = Math.floor(minutes / 60)
   const days = Math.floor(hours / 24)
 
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return `${minutes} min ago`
-  if (hours < 24) return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
-  return `${days} ${days === 1 ? 'day' : 'days'} ago`
+  if (minutes < 1) return t('common:ago.now')
+  if (hours < 1) return t('common:ago.minutes', { count: minutes })
+  if (days < 1) return t('common:ago.hours', { count: hours })
+  if (days < DAYS_IN_MONTH) return t('common:ago.days', { count: days })
+  if (days < DAYS_IN_YEAR)
+    return t('common:ago.months', { count: Math.floor(days / DAYS_IN_MONTH) })
+  return t('common:ago.years', { count: Math.floor(days / DAYS_IN_YEAR) })
 }
