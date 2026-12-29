@@ -87,11 +87,28 @@
       "action": "AlterSend bewerten",
       "feedback": "Nicht zufrieden? Feedback senden"
     },
+    "alsoNew": "Außerdem neu",
     "releases": {
       "v2_2_0": {
         "title": "Deine Dateien können jetzt online bleiben, auch wenn du AlterSend schließt",
         "description": "Schalte es beim Teilen ein. Andere können bis zu 7 Tage lang herunterladen.",
-        "descriptionFree": "Schalte es beim Teilen ein. Andere können bis zu 7 Tage lang herunterladen. Es ist in Pro enthalten."
+        "descriptionFree": "Schalte es beim Teilen ein. Andere können bis zu 7 Tage lang herunterladen. Es ist in Pro enthalten.",
+        "notifications": {
+          "title": "Mitteilungen auf dem Smartphone",
+          "description": "Dein Smartphone meldet sich, wenn dir ein gekoppeltes Gerät Dateien sendet, auch wenn AlterSend geschlossen ist."
+        },
+        "tray": {
+          "title": "Im Infobereich ausführen",
+          "description": "AlterSend läuft weiter, wenn du das Fenster schließt. Aktivierbar in den Einstellungen."
+        },
+        "pairing": {
+          "title": "Schnelleres Koppeln",
+          "description": "Das Koppeln dauert nur wenige Sekunden, und gekoppelte Geräte werden leichter gefunden."
+        },
+        "copyTexts": {
+          "title": "Alle Texte auf einmal kopieren",
+          "description": "Wenn du mehrere Texte empfängst, kopiert eine Schaltfläche alle zusammen."
+        }
       },
       "v2_1_0": {
         "support": {

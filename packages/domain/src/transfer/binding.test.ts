@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RendererTransferEvent } from '@altersend/core'
+import type { RememberedPeer, RendererTransferEvent } from '@altersend/core'
 import { bindTransferApi, discardPendingProgress } from './binding'
 import { initialTransferSessionState } from './reducer'
 import { transferStore } from './store'
@@ -43,6 +43,7 @@ function terminalEvent(): RendererTransferEvent {
 let emit: (event: RendererTransferEvent) => void
 let unbind: () => void
 let closePeers: ReturnType<typeof vi.fn>
+let peersList: ReturnType<typeof vi.fn>
 
 function bytesInStore(): number {
   return transferStore.getState().receiveDownloadStates[FILE_ID]?.bytesTransferred ?? -1
@@ -55,8 +56,9 @@ beforeEach(() => {
     true
   )
   closePeers = vi.fn(() => Promise.resolve())
+  peersList = vi.fn(() => Promise.resolve([]))
   unbind = bindTransferApi({
-    worker: { peersList: () => Promise.resolve([]), closePeers } as never,
+    worker: { peersList, closePeers } as never,
     startP2P: () => Promise.resolve(),
     onTransferEvent: (cb) => {
       emit = cb
@@ -150,5 +152,43 @@ describe('peer session ended', () => {
     transferStore.setState({ ...initialTransferSessionState, role: 'sender' }, true)
     emit({ type: 'status', state: 'peer-session-ended', peer: 'p1' } as RendererTransferEvent)
     expect(closePeers).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('incoming invites', () => {
+  const PUBKEY = 'a'.repeat(64)
+  const laptop = { remoteDevicePubkey: PUBKEY, displayName: 'My Laptop' } as RememberedPeer
+  const inviteEvent = {
+    type: 'invite-received',
+    remoteDevicePubkey: PUBKEY,
+    displayName: 'My Laptop',
+    deviceType: 'laptop',
+    topic: 'b'.repeat(64)
+  } as RendererTransferEvent
+
+  it('loads the paired devices before it shows an invite from a device it does not know yet', async () => {
+    peersList.mockResolvedValue([laptop])
+    const peersWhenInvited: number[] = []
+    const stop = transferStore.subscribe((state, previous) => {
+      if (state.remember.incomingInvite !== previous.remember.incomingInvite) {
+        peersWhenInvited.push(state.peers.length)
+      }
+    })
+
+    emit(inviteEvent)
+    await vi.advanceTimersByTimeAsync(0)
+    stop()
+
+    expect(peersWhenInvited).toEqual([1])
+  })
+
+  it('still shows the invite when the paired devices cannot be loaded', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    peersList.mockRejectedValue(new Error('store is locked'))
+
+    emit(inviteEvent)
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(transferStore.getState().remember.incomingInvite?.topic).toBe('b'.repeat(64))
   })
 })

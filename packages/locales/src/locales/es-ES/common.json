@@ -87,11 +87,28 @@
       "action": "Valorar AlterSend",
       "feedback": "¿No te convence? Envía tus comentarios"
     },
+    "alsoNew": "Más novedades",
     "releases": {
       "v2_2_0": {
         "title": "Tus archivos ya pueden seguir en línea al cerrar AlterSend",
         "description": "Actívalo al compartir. Se pueden descargar durante un máximo de 7 días.",
-        "descriptionFree": "Actívalo al compartir. Se pueden descargar durante un máximo de 7 días. Está incluido en Pro."
+        "descriptionFree": "Actívalo al compartir. Se pueden descargar durante un máximo de 7 días. Está incluido en Pro.",
+        "notifications": {
+          "title": "Notificaciones en el móvil",
+          "description": "Tu móvil te avisa cuando un dispositivo emparejado te envía archivos, aunque AlterSend esté cerrado."
+        },
+        "tray": {
+          "title": "Ejecutar en la bandeja del sistema",
+          "description": "AlterSend sigue en ejecución al cerrar la ventana. Actívalo en Ajustes."
+        },
+        "pairing": {
+          "title": "Emparejamiento más rápido",
+          "description": "Emparejar lleva unos segundos y es más fácil encontrar los dispositivos emparejados."
+        },
+        "copyTexts": {
+          "title": "Copia todos los textos a la vez",
+          "description": "Cuando recibes varios textos, un botón los copia todos."
+        }
       },
       "v2_1_0": {
         "support": {

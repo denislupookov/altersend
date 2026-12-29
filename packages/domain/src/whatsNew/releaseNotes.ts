@@ -1,4 +1,4 @@
-export type ReleasePlatform = 'desktop' | 'mobile'
+export type ReleasePlatform = 'mac' | 'pc' | 'mobile'
 
 export interface ReleaseHighlight {
   key: string
@@ -25,7 +25,29 @@ export interface ReleaseNote {
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: '2.2.0',
-    highlights: [],
+    highlights: [
+      {
+        key: 'notifications',
+        titleKey: 'common:whatsNew.releases.v2_2_0.notifications.title',
+        descriptionKey: 'common:whatsNew.releases.v2_2_0.notifications.description'
+      },
+      {
+        key: 'tray',
+        platforms: ['pc'],
+        titleKey: 'common:whatsNew.releases.v2_2_0.tray.title',
+        descriptionKey: 'common:whatsNew.releases.v2_2_0.tray.description'
+      },
+      {
+        key: 'pairing',
+        titleKey: 'common:whatsNew.releases.v2_2_0.pairing.title',
+        descriptionKey: 'common:whatsNew.releases.v2_2_0.pairing.description'
+      },
+      {
+        key: 'copyTexts',
+        titleKey: 'common:whatsNew.releases.v2_2_0.copyTexts.title',
+        descriptionKey: 'common:whatsNew.releases.v2_2_0.copyTexts.description'
+      }
+    ],
     feature: {
       key: 'keepOnline',
       titleKey: 'common:whatsNew.releases.v2_2_0.title',

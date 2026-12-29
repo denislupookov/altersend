@@ -87,11 +87,28 @@
       "action": "AlterSend 평가하기",
       "feedback": "불만이 있으신가요? 피드백 보내기"
     },
+    "alsoNew": "그 밖의 새로운 기능",
     "releases": {
       "v2_2_0": {
         "title": "이제 AlterSend를 닫아도 파일을 온라인으로 유지할 수 있습니다",
         "description": "공유할 때 켜세요. 최대 7일 동안 다운로드할 수 있습니다.",
-        "descriptionFree": "공유할 때 켜세요. 최대 7일 동안 다운로드할 수 있습니다. Pro에 포함되어 있습니다."
+        "descriptionFree": "공유할 때 켜세요. 최대 7일 동안 다운로드할 수 있습니다. Pro에 포함되어 있습니다.",
+        "notifications": {
+          "title": "휴대폰 알림",
+          "description": "페어링된 기기가 파일을 보내면 AlterSend가 닫혀 있어도 휴대폰에 알림이 표시됩니다."
+        },
+        "tray": {
+          "title": "시스템 트레이에서 실행",
+          "description": "창을 닫아도 AlterSend가 계속 실행됩니다. 설정에서 켤 수 있습니다."
+        },
+        "pairing": {
+          "title": "더 빠른 페어링",
+          "description": "페어링이 몇 초 만에 끝나고, 페어링된 기기를 더 쉽게 찾습니다."
+        },
+        "copyTexts": {
+          "title": "모든 텍스트 한 번에 복사",
+          "description": "여러 텍스트를 받으면 버튼 하나로 모두 복사할 수 있습니다."
+        }
       },
       "v2_1_0": {
         "support": {

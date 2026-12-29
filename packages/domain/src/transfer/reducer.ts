@@ -89,6 +89,7 @@ export const initialTransferSessionState: TransferSessionState = {
   remember: {
     pairStatus: {},
     peerDisplayNames: {},
+    peerDevices: {},
     incomingRequest: null,
     incomingInvite: null,
     inviteResponses: {}
@@ -173,6 +174,7 @@ function endSession(state: TransferSessionState): TransferSessionState {
     remember: {
       pairStatus: {},
       peerDisplayNames: {},
+      peerDevices: {},
       incomingRequest: null,
       incomingInvite: null,
       inviteResponses: {}
@@ -533,6 +535,7 @@ export function transferSessionReducer(
             ...state.remember.peerDisplayNames,
             [action.peerKey]: action.displayName
           },
+          peerDevices: { ...state.remember.peerDevices, [action.peerKey]: action.device },
           incomingRequest: clearIncomingFor(state.remember.incomingRequest, action.peerKey)
         }
       }

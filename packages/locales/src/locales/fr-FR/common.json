@@ -87,11 +87,28 @@
       "action": "Noter AlterSend",
       "feedback": "Pas satisfait ? Envoyez un commentaire"
     },
+    "alsoNew": "Autres nouveautés",
     "releases": {
       "v2_2_0": {
         "title": "Vos fichiers peuvent désormais rester en ligne après la fermeture d’AlterSend",
         "description": "Activez l’option au moment du partage. Vos fichiers peuvent être téléchargés pendant 7 jours maximum.",
-        "descriptionFree": "Activez l’option au moment du partage. Vos fichiers peuvent être téléchargés pendant 7 jours maximum. Elle est incluse dans Pro."
+        "descriptionFree": "Activez l’option au moment du partage. Vos fichiers peuvent être téléchargés pendant 7 jours maximum. Elle est incluse dans Pro.",
+        "notifications": {
+          "title": "Notifications sur votre téléphone",
+          "description": "Votre téléphone vous prévient quand un appareil associé vous envoie des fichiers, même si AlterSend est fermé."
+        },
+        "tray": {
+          "title": "Exécuter dans la zone de notification",
+          "description": "AlterSend reste actif lorsque vous fermez la fenêtre. À activer dans les Paramètres."
+        },
+        "pairing": {
+          "title": "Association plus rapide",
+          "description": "L’association prend quelques secondes, et les appareils associés se trouvent plus facilement."
+        },
+        "copyTexts": {
+          "title": "Copier tous les textes d’un coup",
+          "description": "Quand vous recevez plusieurs textes, un bouton les copie tous."
+        }
       },
       "v2_1_0": {
         "support": {

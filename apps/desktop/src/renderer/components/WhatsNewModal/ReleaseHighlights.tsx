@@ -1,6 +1,8 @@
 import { highlightsForPlatform, type ReleaseNote } from '@altersend/domain'
 import { useTranslation } from '@altersend/locales'
 import updateSvg from '../../../../../../assets/update.svg'
+import { HighlightList } from './HighlightList'
+import { releasePlatform } from './releasePlatform'
 
 interface ReleaseHighlightsProps {
   release: ReleaseNote
@@ -9,7 +11,7 @@ interface ReleaseHighlightsProps {
 
 export function ReleaseHighlights({ release, version }: ReleaseHighlightsProps) {
   const { t } = useTranslation(['common'])
-  const highlights = highlightsForPlatform(release, 'desktop')
+  const highlights = highlightsForPlatform(release, releasePlatform())
 
   return (
     <div className='min-h-0 overflow-y-auto'>
@@ -19,27 +21,19 @@ export function ReleaseHighlights({ release, version }: ReleaseHighlightsProps) 
 
       <div className='px-7 pt-5'>
         <h2 className='m-0 text-[24px] font-title leading-tight text-text-primary'>
-          {t('common:whatsNew.heading', { version })}
+          {release.feature
+            ? t('common:whatsNew.alsoNew')
+            : t('common:whatsNew.heading', { version })}
         </h2>
-        <p className='m-0 mt-1 text-[13px] text-text-muted'>
-          {t('common:whatsNew.subtitle', { count: highlights.length })}
-        </p>
+        {!release.feature && (
+          <p className='m-0 mt-1 text-[13px] text-text-muted'>
+            {t('common:whatsNew.subtitle', { count: highlights.length })}
+          </p>
+        )}
       </div>
 
-      <div className='flex flex-col gap-3.5 px-7 pb-5 pt-4'>
-        {highlights.map((highlight) => (
-          <div key={highlight.key} className='flex items-start gap-3'>
-            <span className='mt-2 h-px w-3 shrink-0 bg-text-faint' />
-            <div className='min-w-0'>
-              <p className='m-0 text-[14px] font-semibold leading-tight text-text-primary'>
-                {t(highlight.titleKey)}
-              </p>
-              <p className='m-0 mt-1 text-[13px] leading-tight text-text-muted'>
-                {t(highlight.descriptionKey)}
-              </p>
-            </div>
-          </div>
-        ))}
+      <div className='px-7 pb-5 pt-4'>
+        <HighlightList highlights={highlights} />
       </div>
     </div>
   )

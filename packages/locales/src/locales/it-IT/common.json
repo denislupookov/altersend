@@ -87,11 +87,28 @@
       "action": "Valuta AlterSend",
       "feedback": "Non sei soddisfatto? Invia un feedback"
     },
+    "alsoNew": "Altre novità",
     "releases": {
       "v2_2_0": {
         "title": "Ora i tuoi file possono restare online dopo aver chiuso AlterSend",
         "description": "Attivalo quando condividi. Si possono scaricare per un massimo di 7 giorni.",
-        "descriptionFree": "Attivalo quando condividi. Si possono scaricare per un massimo di 7 giorni. È incluso in Pro."
+        "descriptionFree": "Attivalo quando condividi. Si possono scaricare per un massimo di 7 giorni. È incluso in Pro.",
+        "notifications": {
+          "title": "Notifiche sul telefono",
+          "description": "Il telefono ti avvisa quando un dispositivo accoppiato ti invia dei file, anche se AlterSend è chiuso."
+        },
+        "tray": {
+          "title": "Esegui nell'area di notifica",
+          "description": "AlterSend resta in esecuzione quando chiudi la finestra. Attivalo nelle Impostazioni."
+        },
+        "pairing": {
+          "title": "Accoppiamento più rapido",
+          "description": "L'accoppiamento richiede pochi secondi e i dispositivi accoppiati si trovano più facilmente."
+        },
+        "copyTexts": {
+          "title": "Copia tutti i testi insieme",
+          "description": "Quando ricevi più testi, un pulsante li copia tutti."
+        }
       },
       "v2_1_0": {
         "support": {

@@ -87,11 +87,28 @@
       "action": "Rate AlterSend",
       "feedback": "Not happy? Send feedback"
     },
+    "alsoNew": "Also new",
     "releases": {
       "v2_2_0": {
         "title": "Your files can now stay online after you close AlterSend",
         "description": "Turn it on when you share. People can download for up to 7 days.",
-        "descriptionFree": "Turn it on when you share. People can download for up to 7 days. It comes with Pro."
+        "descriptionFree": "Turn it on when you share. People can download for up to 7 days. It comes with Pro.",
+        "notifications": {
+          "title": "Notifications on your phone",
+          "description": "Your phone tells you when a paired device sends you files, even if AlterSend is closed."
+        },
+        "tray": {
+          "title": "Run in system tray",
+          "description": "AlterSend keeps running when you close the window. Turn it on in Settings."
+        },
+        "pairing": {
+          "title": "Faster pairing",
+          "description": "Pairing takes a few seconds, and paired devices are easier to find."
+        },
+        "copyTexts": {
+          "title": "Copy all texts at once",
+          "description": "When you receive several texts, one button copies them all."
+        }
       },
       "v2_1_0": {
         "support": {

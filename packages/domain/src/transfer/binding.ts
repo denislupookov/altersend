@@ -1,7 +1,8 @@
 import { dispatchToTransferStore, transferStore } from './store'
 import { getAppActive } from './effects/appActive'
 import { getTransferDebugMessage, getTransferErrorCode } from './errors'
-import { TRANSFER_ERROR_CODES } from './types'
+import { isPairedDevice } from './pairedDevice'
+import { TRANSFER_ERROR_CODES, type IncomingInvite } from './types'
 import { reportUpload } from '../links/linksStore'
 import type { SharingStatusEvent } from '../send/draftModel'
 import type { RendererTransferEvent, TransferRPC } from '@altersend/core'
@@ -47,6 +48,12 @@ export function reportError(context: string, error: unknown): void {
   }
 }
 
+async function receiveInvite(invite: IncomingInvite): Promise<void> {
+  const { peers } = transferStore.getState()
+  if (!isPairedDevice(peers, invite.remoteDevicePubkey)) await loadPeers()
+  dispatchToTransferStore({ type: 'invite_received', invite })
+}
+
 type StatusEvent = Extract<RendererTransferEvent, { type: 'status' }>
 
 function dispatchRendererEvent(event: RendererTransferEvent): void {
@@ -73,6 +80,7 @@ function dispatchRendererEvent(event: RendererTransferEvent): void {
       dispatchToTransferStore({
         type: 'remember_confirmed',
         peerKey: event.peerKey,
+        device: event.peer.remoteDevicePubkey,
         displayName: event.peer.displayName
       })
       loadPeers()
@@ -90,18 +98,16 @@ function dispatchRendererEvent(event: RendererTransferEvent): void {
         }
       })
     case 'invite-received':
-      return dispatchToTransferStore({
-        type: 'invite_received',
-        invite: {
-          remoteDevicePubkey: event.remoteDevicePubkey,
-          displayName: event.displayName,
-          deviceType: event.deviceType,
-          topic: event.topic,
-          ...(event.fileCount !== undefined ? { fileCount: event.fileCount } : {}),
-          ...(event.textCount !== undefined ? { textCount: event.textCount } : {}),
-          ...(event.totalSize !== undefined ? { totalSize: event.totalSize } : {})
-        }
+      receiveInvite({
+        remoteDevicePubkey: event.remoteDevicePubkey,
+        displayName: event.displayName,
+        deviceType: event.deviceType,
+        topic: event.topic,
+        ...(event.fileCount !== undefined ? { fileCount: event.fileCount } : {}),
+        ...(event.textCount !== undefined ? { textCount: event.textCount } : {}),
+        ...(event.totalSize !== undefined ? { totalSize: event.totalSize } : {})
       })
+      return
     case 'invite-response-received':
       return dispatchToTransferStore({
         type: 'invite_response_received',

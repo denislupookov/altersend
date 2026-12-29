@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { areFilesDownloaded } from '../receive/downloadModel'
+import { getTransferActivity } from '../transfer/activity'
+import { isPairedDevice } from '../transfer/pairedDevice'
 import type { IncomingInvite, TransferSessionState } from '../transfer/types'
 
 export interface AutoAcceptStoragePort {
@@ -18,6 +21,18 @@ export function useAutoAcceptSetting(storage: AutoAcceptStoragePort) {
   return { enabled, setEnabled }
 }
 
+function isFromTransferPeer(state: TransferSessionState, invite: IncomingInvite): boolean {
+  if (!state.transferPeerKey) return false
+  const device = state.remember.peerDevices[state.transferPeerKey]
+  return device?.toLowerCase() === invite.remoteDevicePubkey.toLowerCase()
+}
+
+function isReceiving(state: TransferSessionState, invite: IncomingInvite): boolean {
+  if (state.connectionState !== 'peer-connected' || state.sessionEndedByPeer) return false
+  if (areFilesDownloaded(state.incomingFileOffers, state.receiveDownloadStates)) return false
+  return getTransferActivity(state).active || !isFromTransferPeer(state, invite)
+}
+
 export function canAutoAcceptInvite(
   state: TransferSessionState,
   invite: IncomingInvite,
@@ -26,8 +41,7 @@ export function canAutoAcceptInvite(
   if (!enabled) return false
   if (state.role === 'sender') return false
   if (state.selectedFiles.length > 0) return false
-  if (state.connectionState === 'peer-connected') return false
+  if (isReceiving(state, invite)) return false
 
-  const key = invite.remoteDevicePubkey.toLowerCase()
-  return state.peers.some((peer) => peer.remoteDevicePubkey.toLowerCase() === key)
+  return isPairedDevice(state.peers, invite.remoteDevicePubkey)
 }

@@ -55,6 +55,7 @@ export interface InviteResponse {
 export interface RememberState {
   pairStatus: Record<string, PeerPairStatus>
   peerDisplayNames: Record<string, string>
+  peerDevices: Record<string, string>
   incomingRequest: IncomingPairRequest | null
   incomingInvite: IncomingInvite | null
   inviteResponses: Record<string, InviteResponse>
@@ -137,7 +138,7 @@ export type TransferAction =
   | { type: 'reconnecting' }
   | { type: 'peer_unreachable'; isOffline?: boolean }
   | { type: 'peer_session_ended'; peerKey?: string }
-  | { type: 'remember_confirmed'; peerKey: string; displayName: string }
+  | { type: 'remember_confirmed'; peerKey: string; device: string; displayName: string }
   | { type: 'remember_declined'; peerKey: string }
   | { type: 'remember_requested'; request: IncomingPairRequest }
   | { type: 'set_peers'; peers: RememberedPeer[] }

@@ -87,11 +87,28 @@
       "action": "为 AlterSend 评分",
       "feedback": "不满意？发送反馈"
     },
+    "alsoNew": "其他更新",
     "releases": {
       "v2_2_0": {
         "title": "现在，关闭 AlterSend 后文件也能保持在线",
         "description": "分享时开启即可。文件最长可供下载 7 天。",
-        "descriptionFree": "分享时开启即可。文件最长可供下载 7 天。此功能包含在 Pro 中。"
+        "descriptionFree": "分享时开启即可。文件最长可供下载 7 天。此功能包含在 Pro 中。",
+        "notifications": {
+          "title": "手机通知",
+          "description": "已配对设备向你发送文件时，即使 AlterSend 已关闭，手机也会通知你。"
+        },
+        "tray": {
+          "title": "在系统托盘中运行",
+          "description": "关闭窗口后 AlterSend 会继续运行。可在设置中开启。"
+        },
+        "pairing": {
+          "title": "配对更快",
+          "description": "配对只需几秒，已配对设备也更容易找到。"
+        },
+        "copyTexts": {
+          "title": "一次复制所有文本",
+          "description": "收到多条文本时，一个按钮即可全部复制。"
+        }
       },
       "v2_1_0": {
         "support": {

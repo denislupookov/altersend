@@ -87,11 +87,28 @@
       "action": "為 AlterSend 評分",
       "feedback": "不滿意？傳送意見回饋"
     },
+    "alsoNew": "其他更新",
     "releases": {
       "v2_2_0": {
         "title": "現在，關閉 AlterSend 後檔案也能保持在線",
         "description": "分享時開啟即可。檔案最長可供下載 7 天。",
-        "descriptionFree": "分享時開啟即可。檔案最長可供下載 7 天。此功能包含在 Pro 中。"
+        "descriptionFree": "分享時開啟即可。檔案最長可供下載 7 天。此功能包含在 Pro 中。",
+        "notifications": {
+          "title": "手機通知",
+          "description": "已配對裝置傳送檔案給你時，即使 AlterSend 已關閉，手機也會通知你。"
+        },
+        "tray": {
+          "title": "在系統匣中執行",
+          "description": "關閉視窗後 AlterSend 會繼續執行。可在設定中開啟。"
+        },
+        "pairing": {
+          "title": "配對更快",
+          "description": "配對只需幾秒，已配對裝置也更容易找到。"
+        },
+        "copyTexts": {
+          "title": "一次複製所有文字",
+          "description": "收到多則文字時，一個按鈕即可全部複製。"
+        }
       },
       "v2_1_0": {
         "support": {

@@ -407,6 +407,16 @@ export function applyDownloadRouted(
   }
 }
 
+export function areFilesDownloaded(
+  offers: IncomingFileOffer[],
+  states: Record<string, DownloadItemState>
+): boolean {
+  const files = offers.filter((offer) => offer.kind === 'file')
+  return (
+    files.length > 0 && files.every((file) => states[getOfferKey(file)]?.status === 'completed')
+  )
+}
+
 export function getDownloadTotals(
   files: IncomingFileOffer[],
   states: Record<string, DownloadItemState>

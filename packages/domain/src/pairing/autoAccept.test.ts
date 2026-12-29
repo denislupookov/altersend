@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { initialTransferSessionState } from '../transfer/reducer'
 import type { IncomingInvite, TransferSessionState } from '../transfer/types'
-import type { RememberedPeer } from '@altersend/core'
+import type { IncomingFileOffer, RememberedPeer } from '@altersend/core'
 import { canAutoAcceptInvite } from './autoAccept'
 
 const PUBKEY = 'a'.repeat(64)
@@ -23,6 +23,15 @@ const invite: IncomingInvite = {
   displayName: 'My Laptop',
   deviceType: 'laptop',
   topic: 'b'.repeat(64)
+}
+
+const offer: IncomingFileOffer = {
+  id: 'file-1',
+  transferId: 'transfer-1',
+  name: 'a.bin',
+  path: 'a.bin',
+  size: 10,
+  kind: 'file'
 }
 
 const make = (overrides: Partial<TransferSessionState> = {}): TransferSessionState => ({
@@ -58,6 +67,54 @@ describe('canAutoAcceptInvite', () => {
         true
       )
     ).toBe(false)
+  })
+
+  it('asks while another download is running', () => {
+    const state = make({
+      role: 'receiver',
+      connectionState: 'peer-connected',
+      incomingFileOffers: [offer],
+      receiveDownloadStates: {
+        [offer.id]: { status: 'downloading', bytesTransferred: 1, totalBytes: 10 }
+      },
+      transferPeerKey: 'peer-1',
+      remember: { ...initialTransferSessionState.remember, peerDevices: { 'peer-1': PUBKEY } }
+    })
+    expect(canAutoAcceptInvite(state, invite, true)).toBe(false)
+  })
+
+  it('replaces files nobody started downloading when their sender shares something new', () => {
+    const state = make({
+      role: 'receiver',
+      connectionState: 'peer-connected',
+      incomingFileOffers: [offer],
+      transferPeerKey: 'peer-1',
+      remember: { ...initialTransferSessionState.remember, peerDevices: { 'peer-1': PUBKEY } }
+    })
+    expect(canAutoAcceptInvite(state, invite, true)).toBe(true)
+    expect(canAutoAcceptInvite({ ...state, transferPeerKey: 'peer-2' }, invite, true)).toBe(false)
+  })
+
+  it('replaces a transfer that is already finished', () => {
+    const state = make({
+      role: 'receiver',
+      connectionState: 'peer-connected',
+      incomingFileOffers: [offer],
+      receiveDownloadStates: {
+        [offer.id]: { status: 'completed', bytesTransferred: 10, totalBytes: 10 }
+      }
+    })
+    expect(canAutoAcceptInvite(state, invite, true)).toBe(true)
+  })
+
+  it('replaces a transfer the sender has ended', () => {
+    const state = make({
+      role: 'receiver',
+      connectionState: 'peer-connected',
+      incomingFileOffers: [offer],
+      sessionEndedByPeer: true
+    })
+    expect(canAutoAcceptInvite(state, invite, true)).toBe(true)
   })
 
   it('replaces a receive session that never reached a peer', () => {

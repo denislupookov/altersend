@@ -3,7 +3,14 @@ import { useState } from 'react'
 import { Platform, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, useTheme } from '@altersend/components'
-import { localDay, ratingDue, useSubscriptionStore, type ReleaseNote } from '@altersend/domain'
+import {
+  localDay,
+  ratingDue,
+  releasePages,
+  useSubscriptionStore,
+  type ReleaseNote,
+  type ReleasePage
+} from '@altersend/domain'
 import { useTranslation } from '@altersend/locales'
 import { RATE_AFTER_DISMISS_MS, requestStoreRating } from '../../lifecycle/storeRating'
 import { readRatedDay, writeRatedDay } from '../../lifecycle/whatsNewStorage'
@@ -12,7 +19,7 @@ import { FeatureNews } from './FeatureNews'
 import { RatePage } from './RatePage'
 import { ReleaseHighlights } from './ReleaseHighlights'
 
-type Page = 'news' | 'rate'
+type Page = ReleasePage | 'rate'
 
 interface WhatsNewSheetProps {
   release: ReleaseNote
@@ -26,11 +33,16 @@ export function WhatsNewSheet({ release, onClose }: WhatsNewSheetProps) {
   const statusBarHeight = Platform.OS === 'android' ? insets.top : 0
   const router = useRouter()
   const isPro = useSubscriptionStore((s) => s.active)
-  const [offerRating] = useState(() => ratingDue(readRatedDay(), localDay()))
-  const [page, setPage] = useState<Page>('news')
+  const [pages] = useState<Page[]>(() => {
+    const news = releasePages(release, 'mobile')
+    return ratingDue(readRatedDay(), localDay()) ? [...news, 'rate'] : news
+  })
+  const [pageIndex, setPageIndex] = useState(0)
+  const page = pages[pageIndex]
+  const feature = page === 'feature' ? release.feature : undefined
 
   const handleContinue = () => {
-    if (offerRating) setPage('rate')
+    if (pageIndex < pages.length - 1) setPageIndex(pageIndex + 1)
     else onClose()
   }
 
@@ -54,9 +66,7 @@ export function WhatsNewSheet({ release, onClose }: WhatsNewSheetProps) {
 
   const renderPage = () => {
     if (page === 'rate') return <RatePage />
-    if (release.feature) {
-      return <FeatureNews feature={release.feature} isPro={isPro} topInset={statusBarHeight} />
-    }
+    if (feature) return <FeatureNews feature={feature} isPro={isPro} topInset={statusBarHeight} />
     return <ReleaseHighlights release={release} topInset={statusBarHeight} />
   }
 
@@ -69,9 +79,9 @@ export function WhatsNewSheet({ release, onClose }: WhatsNewSheetProps) {
       {renderPage()}
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 28) }]}>
-        {page === 'news' ? (
+        {page !== 'rate' ? (
           <>
-            {release.feature && !isPro ? (
+            {feature && !isPro ? (
               <Button variant='secondary' size='lg' width='full' onClick={handleGetPro}>
                 {t('settings:account.getPro')}
               </Button>

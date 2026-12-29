@@ -87,11 +87,28 @@
       "action": "Avaliar o AlterSend",
       "feedback": "Não gostou? Envie feedback"
     },
+    "alsoNew": "Mais novidades",
     "releases": {
       "v2_2_0": {
         "title": "Seus arquivos agora podem ficar online depois que você fechar o AlterSend",
         "description": "Ative ao compartilhar. Dá para baixar por até 7 dias.",
-        "descriptionFree": "Ative ao compartilhar. Dá para baixar por até 7 dias. Está incluído no Pro."
+        "descriptionFree": "Ative ao compartilhar. Dá para baixar por até 7 dias. Está incluído no Pro.",
+        "notifications": {
+          "title": "Notificações no celular",
+          "description": "Seu celular avisa quando um dispositivo emparelhado envia arquivos para você, mesmo com o AlterSend fechado."
+        },
+        "tray": {
+          "title": "Executar na bandeja do sistema",
+          "description": "O AlterSend continua em execução ao fechar a janela. Ative em Configurações."
+        },
+        "pairing": {
+          "title": "Emparelhamento mais rápido",
+          "description": "Emparelhar leva alguns segundos, e ficou mais fácil encontrar os dispositivos emparelhados."
+        },
+        "copyTexts": {
+          "title": "Copie todos os textos de uma vez",
+          "description": "Ao receber vários textos, um botão copia todos."
+        }
       },
       "v2_1_0": {
         "support": {

@@ -5,6 +5,7 @@ import { downloadFiles, pauseDownload } from '../transfer/commands'
 import { useTransferRates } from '../transfer/useTransferRates'
 import type { TransferRate } from '../transfer/rate'
 import {
+  areFilesDownloaded,
   createDirectoryDownloadRequests,
   createSingleDownloadRequest,
   getActiveDownloadProgress,
@@ -78,7 +79,7 @@ export function useReceiveDownloads(): ReceiveDownloads {
   const isDownloading = totals.activeCount > 0
   const rates = useDownloadRates(states, isDownloading)
   const hasFiles = fileOffers.length > 0
-  const allDownloaded = hasFiles && totals.completedCount === fileOffers.length
+  const allDownloaded = areFilesDownloaded(fileOffers, states)
   const canResumeAll =
     !isDownloading && pausedOffers.length > 0 && pausedOffers.length === pendingOffers.length
 
