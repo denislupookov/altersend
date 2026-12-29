@@ -41,7 +41,10 @@
     "xcode": {
       "uuid": "^11.1.1"
     },
-    "@electron/node-gyp": "npm:node-gyp@^10"
+    "@electron/node-gyp": "npm:node-gyp@^10",
+    "hyperswarm-capability": {
+      "sodium-native": "5.1.0"
+    }
   },
   "devDependencies": {
     "eslint": "^9.39.4",
