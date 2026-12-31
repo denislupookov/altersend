@@ -49,7 +49,8 @@
     "hyperswarm": "^4.17.0",
     "protomux": "^3.7.0",
     "protomux-rpc-client": "^2.4.1",
-    "sodium-universal": "^4.0.1"
+    "sodium-native": "5.1.0",
+    "sodium-universal": "^5.0.1"
   },
   "devDependencies": {
     "@hyperswarm/secret-stream": "^6.9.1",

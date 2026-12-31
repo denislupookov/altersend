@@ -8,7 +8,8 @@
     },
     "packages/core": {
       "entry": ["src/**/*.test.ts"],
-      "ignore": ["schema/**"]
+      "ignore": ["schema/**"],
+      "ignoreDependencies": ["sodium-native"]
     },
     "packages/drive": {
       "entry": ["src/**/*.test.ts", "test/**/*.test.ts"],
