@@ -97,6 +97,32 @@ async function dirSize(dir) {
   return total
 }
 
+// Windows names the firewall prompt after the exe's version info, and bare.exe ships without any.
+async function brandBareExe(outputPath, arch) {
+  const { Data, NtExecutable, NtExecutableResource, Resource } = await import('resedit')
+  const exePath = path.join(outputPath, 'resources/app/node_modules/bare-sidecar/prebuilds', `win32-${arch}`, 'bare.exe')
+  const exe = NtExecutable.from(fs.readFileSync(exePath))
+  const resources = NtExecutableResource.from(exe)
+  const lang = 1033
+
+  const icon = Data.IconFile.from(fs.readFileSync(path.join(__dirname, 'build/icon.ico')))
+  Resource.IconGroupEntry.replaceIconsForResource(resources.entries, 1, lang, icon.icons.map((i) => i.data))
+
+  const info = Resource.VersionInfo.createEmpty()
+  const version = `${pkg.version.split('-')[0]}.0`
+  info.setFileVersion(version, lang)
+  info.setProductVersion(version, lang)
+  info.setStringValues({ lang, codepage: 1200 }, {
+    CompanyName: pkg.author,
+    FileDescription: appName,
+    ProductName: appName
+  })
+  info.outputToResourceEntries(resources.entries)
+
+  resources.outputResource(exe)
+  fs.writeFileSync(exePath, Buffer.from(exe.generate()))
+}
+
 let packagerConfig = {
   icon: path.join(__dirname, 'build/icon'),
   protocols: [{ name: appName, schemes: ['altersend'] }],
@@ -226,6 +252,7 @@ module.exports = {
         try { fs.unlinkSync(p) } catch {}
       }
       await Promise.all(outputPaths.map(p => prunePrebuilds(p, platform, arch)))
+      if (platform === 'win32') await Promise.all(outputPaths.map(p => brandBareExe(p, arch)))
     },
     preMake: async () => {
       fs.rmSync(path.join(__dirname, 'out', 'make'), { recursive: true, force: true })
