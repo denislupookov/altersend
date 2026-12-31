@@ -6,7 +6,7 @@ Thanks for your interest in contributing! This guide covers everything from firs
 
 - Node.js 20+
 - npm 10+
-- For iOS: Xcode 15+ (and CocoaPods, installed automatically by `npm run mobile:setup`)
+- For iOS: Xcode 15+ (and CocoaPods, installed automatically by `npm run mobile`)
 - For Android: Android Studio + an SDK / emulator
 
 ## Setup
@@ -18,8 +18,6 @@ npm install
 
 cp apps/desktop/.env.example apps/desktop/.env
 cp apps/mobile/.env.example apps/mobile/.env
-
-npm run mobile:setup
 ```
 
 ## Architecture in one minute
@@ -37,13 +35,14 @@ Full diagrams and inter-process boundaries: [docs/architecture.md](docs/architec
 ## Running in development
 
 > **Build order matters.** Packages must be built in dependency order before apps can start:
-> `core → drive → locales → domain → components → apps`. The scripts below handle this automatically. Don't run `npm start -w apps/desktop` directly.
+> `drive → core → locales → domain → components → apps`. The scripts below handle this automatically. Don't run `npm start -w apps/desktop` directly.
 
 ```sh
 npm run dev
 
 npm run mobile:start
 
+# iOS only (requires Xcode on macOS)
 npm run mobile
 ```
 
@@ -63,6 +62,7 @@ Each peer has an isolated identity and storage, so they can discover and transfe
 apps/
   desktop/    Electron app — main + renderer + Bare worklet runtime
   mobile/     React Native / Expo app
+  web/        Browser receiver
 packages/
   core/       P2P protocol — Hyperswarm, RPC, transfer orchestration (Bare worklet)
   drive/      File transfer engine
@@ -88,7 +88,7 @@ User-facing strings live in `packages/locales/src/locales/<locale>/<namespace>.j
 
 1. Fork the repo and create a branch from `main`
 2. Make your changes
-3. Run the full PR gate locally — these are exactly the steps CI runs, in order:
+3. Run the full PR gate locally — these are the same checks CI runs, in order:
 
    ```sh
    npm run lint
@@ -96,7 +96,7 @@ User-facing strings live in `packages/locales/src/locales/<locale>/<namespace>.j
    npm run check:tokens
    npm run knip
    npm run build
-
+   npm run typecheck --workspaces --if-present
    npm test
    ```
 

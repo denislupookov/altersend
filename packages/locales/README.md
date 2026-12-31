@@ -21,6 +21,7 @@ Resources live in `src/locales/<locale>/` and are split by namespace:
 - `feedback`
 - `errors`
 - `native`
+- `web`
 
 Every locale must keep the same namespace and key set as `en-US`. Resource tests reject missing keys, empty strings, missing plural forms, and untranslated English leftovers outside the explicit allowlist.
 
@@ -31,7 +32,7 @@ import { useTranslation } from '@altersend/locales'
 
 function Header() {
   const { t } = useTranslation(['send'])
-  return <h1>{t('send:page.select.title')}</h1>
+  return <h1>{t('send:page.selecting.title')}</h1>
 }
 ```
 

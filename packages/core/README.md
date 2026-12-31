@@ -2,7 +2,7 @@
 
 The peer-to-peer protocol and transfer orchestration for AlterSend. Hosts a [Bare](https://bare.pears.com/) worklet that owns Hyperswarm peer discovery, file transfer, and the wire protocol — isolated from Electron and React Native renderers.
 
-Bytes move over `@altersend/drive`: the sender reads chunks from the original file and the receiver writes them straight to the destination. Hyperdrive remains wired up as a fallback for peers on older builds that don't offer a drive channel — `worklet/transfer/receiver.ts` picks per file.
+Bytes move over `@altersend/drive`: the sender reads chunks from the original file and the receiver writes them straight to the destination. There is no fallback for peers on older builds that don't offer a drive channel — the download fails with a message that the sender needs to update.
 
 ## Architecture
 
@@ -22,7 +22,6 @@ This package has two halves:
 │ Bare worklet (this pkg)     │
 │   - TransferOrchestrator    │
 │   - TransferSwarm (DHT)     │
-│   - TransferStorage         │
 │   - Sender / Receiver       │
 │   - Pairing / Discovery /   │
 │     Recognition / Remember  │
@@ -48,9 +47,9 @@ const client = createTransferWorkerClient(workerProcess, {
 await client.ready;
 await client.host();                         // generate + join a topic
 await client.join(topicHex);                 // join an existing topic
-await client.shareFiles(['/path/to/file']);  // stage + announce files
+await client.shareFiles([{ path: '/path/to/file' }]);  // scan + announce files
 await client.downloadFiles([...]);           // pull from a peer
-await client.disconnect();                   // tear down + wipe storage
+await client.disconnect();                   // tear down + delete partial downloads
 await client.closePeers();                   // tear down without ending session
 
 await client.initDeviceSecret({ ... });      // inject the keychain-sealed device secret
@@ -92,17 +91,16 @@ The worklet exports nothing — it sets up RPC over IPC and handles `SIGTERM`, `
 
 ## Storage
 
-The transfer corestore is wiped on every disconnect — transfers do not resume across sessions, by design. What **does** persist: the device keypair (secret sealed in the OS keychain and injected via `initDeviceSecret`; only the public key + metadata hit disk) and the remembered-peer list (`RememberedPeerStore`, on HyperDB). Resumable transfers remain out of scope.
+Partial downloads are deleted on every disconnect — transfers do not resume across sessions, by design. What **does** persist: the device keypair (secret sealed in the OS keychain and injected via `initDeviceSecret`; only the public key + metadata hit disk), the per-topic swarm keypairs (`PeerIdentityStore`), and the remembered-peer list (`RememberedPeerStore`, on HyperDB). Shares that [stay online](../../docs/architecture.md#files-that-stay-online) keep a little more.
 
 ## Security
 
 Input that comes from peers (control messages) and from the renderer (download requests) is validated at the trust boundary:
 
-- 64-hex-char check on every Hyperdrive key and Hyperswarm topic
+- 64-hex-char check on device public keys and on the topic passed to `join` / `joinPairing`
 - File-name traversal check (no `/`, `\`, `..`, NUL byte, length > 255)
 - Bounded lengths on every wire field: ids 128, paths 4096, text 65536, display names 256, and 10,000 files per transfer. File size itself is not capped — only required to be a non-negative integer
-- Hyperdrive entry signature check against wire-claimed size — sender can't lie about file size
-- On drive transfers the same guarantee comes from the offer: the receiver rejects a `start` whose size differs, and every chunk is checked against its BLAKE2b hash before it is written
+- Sender can't lie about file size: the receiver rejects a `start` whose size differs from the offer, and any chunk of the wrong length. Chunk contents are hashed only for [online copies](../../docs/architecture.md#files-that-stay-online), where each chunk is checked against its BLAKE2b digest before it is written
 
 **Out of scope:** no rate limit on inbound peer control messages. A connected peer already shares our transfer topic, so a flood of `download-progress` events is treated as a connectivity nuisance, not a security boundary. If your threat model includes hostile paired peers, gate or throttle in the host before forwarding to the renderer.
 
@@ -120,7 +118,7 @@ Bundles via `tsup` (see `tsup.config.ts`) into `dist/`. Three entry points: `ind
 npm test
 ```
 
-Pure-function tests covering the wire protocol, file-name and path-safety validation, and hex-key validation. The orchestrator / sender / receiver modules don't yet have integration tests — that's a tracked gap.
+Tests cover the wire protocol, file-name and path-safety validation, hex-key validation, topic authentication through the orchestrator, and drive transfers with pause and resume.
 
 ## License
 

@@ -93,7 +93,7 @@ UI ────────────► commands ──► dispatchToTransfer
 - `loadPeers()` / `forgetPeer(pubkey)` — list / remove remembered devices
 - `usePairingSession(options)` — React hook driving the pairing & devices UI
 
-**Effects** (mobile-only setup)
+**Effects**
 
 - `startPeerWatchdog()` — fires `peer_unreachable` after a connection grace period.
 - `startBackgroundReconnectEffect()` — marks `reconnecting` when the app backgrounds mid-receive.
