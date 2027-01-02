@@ -15,6 +15,8 @@ import { BottomSheet } from '../BottomSheet'
 import { useToast } from '../Toast'
 import { Text } from '../ThemedText'
 
+const RESCAN_GAP_MS = 1500
+
 interface PairingScanSheetProps {
   open: boolean
   onBack: () => void
@@ -39,14 +41,18 @@ export function PairingScanSheet({
   const [isResolving, setIsResolving] = useState(false)
   const scanLockRef = useRef(false)
   const invalidScanAtRef = useRef(0)
+  const lastScanRef = useRef({ data: '', seenAt: 0 })
 
   useEffect(() => {
-    if (!open) {
-      scanLockRef.current = false
-      setIsResolving(false)
-      return
-    }
-    if (!permission) requestPermission().catch(() => {})
+    scanLockRef.current = isWaiting
+    setIsResolving(isWaiting)
+    lastScanRef.current = open
+      ? { ...lastScanRef.current, seenAt: Date.now() }
+      : { data: '', seenAt: 0 }
+  }, [open, isWaiting])
+
+  useEffect(() => {
+    if (open && !permission) requestPermission().catch(() => {})
   }, [open, permission, requestPermission])
 
   const cameraGranted = permission?.granted ?? false
@@ -94,6 +100,13 @@ export function PairingScanSheet({
   const handleBarcodeScanned = useCallback(
     ({ data }: BarcodeScanningResult) => {
       if (!canScan) return
+      const lastScan = lastScanRef.current
+      // After a stall, a code still in view would rejoin at once and loop through failures.
+      if (data === lastScan.data && Date.now() - lastScan.seenAt < RESCAN_GAP_MS) {
+        lastScan.seenAt = Date.now()
+        return
+      }
+      lastScanRef.current = { data, seenAt: 0 }
       resolveCode(data).catch(() => {})
     },
     [canScan, resolveCode]
